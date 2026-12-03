@@ -51,6 +51,7 @@ header .sub{color:var(--head-sub);font-size:11px}
 .auth-card p{color:var(--muted);line-height:1.6;margin:0 0 24px}
 .gbtn{display:inline-flex;align-items:center;justify-content:center;gap:10px;width:100%;padding:12px;border-radius:8px;border:1px solid var(--line);background:#FFFFFF;color:#1A1A2E;font-weight:700;cursor:pointer;font-size:14px;box-shadow:0 2px 6px rgba(0,0,0,.08)}
 .gbtn:hover{background:#F8F9FA}
+.gbtn:disabled{opacity:.6;cursor:wait}
 .auth-err{color:var(--danger);background:var(--danger-bg);padding:10px;border-radius:8px;margin-top:16px;font-size:12px;text-align:left;line-height:1.5}
 
 /* Main & Dashboard */
@@ -195,10 +196,10 @@ body:not(.rw) .needrw,body:not(.adm) .needadm{display:none!important}
 <div id="authScreen" class="auth-screen">
   <div class="auth-card">
     <h2>顧客DB・営業案件管理</h2>
-    <p>社内メンバー専用の営業管理・顧客データベースです。<br>許可されたGoogleアカウントでログインしてください。</p>
+    <p id="authStatusText">社内メンバー専用の営業管理・顧客データベースです。<br>許可されたGoogleアカウントでログインしてください。</p>
     <button type="button" class="gbtn" id="btnLogin">
       <svg width="18" height="18" viewBox="0 0 48 48"><path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/><path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/><path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/><path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/></svg>
-      Google でログイン
+      <span id="btnLoginLabel">Google でログイン</span>
     </button>
     <div id="authErr" class="auth-err" hidden></div>
   </div>
@@ -467,7 +468,7 @@ function getStaleInfo(deal){
   return reasons.length ? reasons.join("・") : null;
 }
 
-/* ===== 認証 & アクセス制限チェック ===== */
+/* ===== 認証 & アクセス制限チェック (スマホ/iOS対応リダイレクト＋ポップアップ両対応) ===== */
 function checkAccess(user){
   const email = (user.email || "").toLowerCase();
   const domain = email.split("@")[1] || "";
@@ -476,7 +477,6 @@ function checkAccess(user){
   const emails = (acc.allowedEmails || []).map(e => e.toLowerCase().trim()).filter(Boolean);
   const admins = (acc.adminEmails || []).map(e => e.toLowerCase().trim()).filter(Boolean);
 
-  // 未設定（初回起動時）はログインした最初のユーザーを許可＆管理者扱い
   if(!cfgFromDb || (domains.length === 0 && emails.length === 0)){
     return { allowed: true, admin: true };
   }
@@ -485,13 +485,40 @@ function checkAccess(user){
   return { allowed: isAllowed, admin: isAdmin };
 }
 
+// リダイレクト復帰時のエラー捕捉
+auth.getRedirectResult().catch(e => {
+  if(e && e.code){
+    $("authErr").textContent = "ログイン画面からの復帰エラー (" + e.code + "): " + (e.message || "");
+    $("authErr").hidden = false;
+  }
+});
+
 $("btnLogin").onclick = async () => {
   $("authErr").hidden = true;
+  $("btnLogin").disabled = true;
+  $("btnLoginLabel").textContent = "Googleログイン画面へ移動中…";
   const provider = new firebase.auth.GoogleAuthProvider();
+  provider.setCustomParameters({ prompt: "select_account" });
+
+  const isMobile = /iPhone|iPad|iPod|Android/i.test(navigator.userAgent);
   try {
-    await auth.signInWithPopup(provider);
+    if(isMobile){
+      // スマホ(iOS/Android)ではポップアップブロックを避けるためリダイレクト認証を使用
+      await auth.signInWithRedirect(provider);
+    } else {
+      await auth.signInWithPopup(provider);
+    }
   } catch(e) {
-    $("authErr").textContent = "ログインに失敗しました: " + (e.message || e.code);
+    // ポップアップがブロックされた場合もリダイレクトへ自動フォールバック
+    if(e.code === "auth/popup-blocked" || e.code === "auth/cancelled-popup-request"){
+      try {
+        await auth.signInWithRedirect(provider);
+        return;
+      } catch(re) { e = re; }
+    }
+    $("btnLogin").disabled = false;
+    $("btnLoginLabel").textContent = "Google でログイン";
+    $("authErr").innerHTML = `<b>ログインに失敗しました</b> (${esc(e.code || "error")})<br>${esc(e.message || "SafariまたはChromeで直接開いてお試しください。")}`;
     $("authErr").hidden = false;
   }
 };
@@ -499,12 +526,13 @@ $("btnLogin").onclick = async () => {
 $("btnLogout").onclick = () => auth.signOut();
 
 auth.onAuthStateChanged(async user => {
+  $("btnLogin").disabled = false;
+  $("btnLoginLabel").textContent = "Google でログイン";
   if(!user){
     currentUser = null;
     $("authScreen").hidden = false;
     return;
   }
-  // 設定を先に取得して権限判定
   try {
     const snap = await db.doc("config/main").get();
     if(snap.exists){
@@ -563,7 +591,6 @@ function startListeners(){
     rebuildUI();
   }, err => setLive("顧客データ受信エラー: " + err.code, "warn")));
 
-  // Combo options
   const comboKeys = new Set([
     ...CFG.dealFields.filter(f => f.type === "combo").map(f => f.key),
     ...CFG.custFields.filter(f => f.type === "combo").map(f => f.key)
@@ -675,7 +702,6 @@ function renderDashboard(){
     renderAll();
   });
 
-  // Graph
   const gKey = $("chartGroup").value;
   const metric = activeTab === "deals" ? $("chartMetric").value : "count";
   const list = activeTab === "deals" ? deals : custs;
@@ -736,7 +762,6 @@ function renderTable(){
   const cols = activeFields().filter(f => f.table);
   const list = getFilteredList();
 
-  // Sort
   list.sort((a, b) => {
     if(sortKey === "__default"){
       if(activeTab === "deals"){
@@ -834,7 +859,6 @@ function renderKanban(){
     </div>`;
   }).join("");
 
-  // Click & Drag Events
   document.querySelectorAll(".kcard").forEach(card => {
     card.onclick = () => openEditModal(card.dataset.id);
     card.ondragstart = e => e.dataTransfer.setData("text/plain", card.dataset.id);
@@ -876,7 +900,6 @@ function openEditModal(id, prefill = null){
   $("dForm").innerHTML = fields.map(f => `<label for="in_${f.key}">${esc(f.label)}${f.required?" *":""}</label>${buildInput(f, data[f.key], data)}`).join("");
   setupComboListeners();
 
-  // Related deals for customer
   const relBox = $("custRelatedBox");
   if(activeTab === "custs" && existing){
     const rel = deals.filter(d => d.customerId === existing.id || d.customerName === existing.name);
@@ -888,7 +911,6 @@ function openEditModal(id, prefill = null){
     relBox.hidden = true;
   }
 
-  // Chat pane setup
   const colName = activeTab === "deals" ? "deals" : "customers";
   if(existing){
     $("chatPane").hidden = false;
@@ -996,7 +1018,6 @@ $("dOk").onclick = async () => {
   const colName = activeTab === "deals" ? "deals" : "customers";
   const now = new Date().toISOString();
 
-  // Auto-link or create customer if deal
   if(activeTab === "deals" && formObj.customerName && !formObj.customerId){
     const hit = custs.find(c => norm(c.name) === norm(formObj.customerName));
     if(hit) formObj.customerId = hit.id;
@@ -1109,7 +1130,6 @@ $("btnRunAi").onclick = async () => {
   try {
     let extracted = null;
     if(CFG.geminiApiKey){
-      // Gemini API が設定されている場合は高精度LLM抽出
       const prompt = `以下の商談メモから営業案件情報を抽出し、純粋なJSONのみを返してください。
 キー: customerName(顧客企業名), title(商談・案件名), state(次のいずれか: ${CFG.states.map(s=>s.key+"="+s.label).join(", ")}), amount(数値・円単位), owner(営業担当者名), nextDate(YYYY-MM-DD形式), nextAction(次回やること), memo(要約メモ)
 メモ:
@@ -1126,7 +1146,6 @@ ${text}`;
     }
 
     if(!extracted){
-      // APIキー未設定時のスマート・ルールベース抽出
       extracted = fallbackExtract(text);
     }
 
@@ -1143,7 +1162,6 @@ ${text}`;
 
 function fallbackExtract(text){
   const res = { state: CFG.states[0].key, owner: currentUser?.displayName || "", memo: text };
-  // 企業名抽出
   const custHit = custs.find(c => text.includes(c.name));
   if(custHit){
     res.customerName = custHit.name;
@@ -1154,17 +1172,14 @@ function fallbackExtract(text){
 ]+)/);
     if(mCust) res.customerName = mCust[1];
   }
-  // 金額抽出 (例: 150万円, 500,000円)
   const mMan = text.match(/([0-9,]+(?:\.[0-9]+)?)\s*万\s*円?/);
   const mYen = text.match(/([0-9,]{4,})\s*円/);
   if(mMan) res.amount = Math.round(parseFloat(mMan[1].replace(/,/g,"")) * 10000);
   else if(mYen) res.amount = parseInt(mYen[1].replace(/,/g,""), 10);
 
-  // 日付抽出
   const mDate = text.match(/(20\d{2}[-\/]\d{1,2}[-\/]\d{1,2})/);
   if(mDate) res.nextDate = mDate[1].replace(/\//g, "-").replace(/-(\d)(?=-|$)/g, "-0$1");
 
-  // 案件名生成
   const firstLine = text.split(/
 /)[0].slice(0, 28);
   res.title = (res.customerName ? res.customerName + "様 " : "") + (firstLine || "新規ご提案案件");
@@ -1251,7 +1266,6 @@ function renderSettings(){
     <textarea id="sJson">${esc(JSON.stringify(draftCfg, null, 2))}</textarea>`;
   }
 
-  // Bind inputs inside settings
   b.querySelectorAll("[data-path]").forEach(el => el.oninput = () => {
     draftCfg[el.dataset.path] = el.type === "number" ? Number(el.value) : el.value;
   });
