@@ -468,7 +468,7 @@ function getStaleInfo(deal){
   return reasons.length ? reasons.join("・") : null;
 }
 
-/* ===== 認証 & アクセス制限チェック ===== */
+/* ===== 認証 & アクセス制限チェック (全端末ポップアップ認証優先) ===== */
 function checkAccess(user){
   const email = (user.email || "").toLowerCase();
   const domain = email.split("@")[1] || "";
@@ -487,7 +487,7 @@ function checkAccess(user){
 
 auth.getRedirectResult().catch(e => {
   if(e && e.code){
-    $("authErr").innerHTML = `<b>ログイン画面からの復帰エラー</b> (${esc(e.code)})<br>${esc(e.message || "")}`;
+    $("authErr").innerHTML = `<b>認証エラー</b> (${esc(e.code)})<br>${esc(e.message || "")}`;
     $("authErr").hidden = false;
   }
 });
@@ -495,27 +495,20 @@ auth.getRedirectResult().catch(e => {
 $("btnLogin").onclick = async () => {
   $("authErr").hidden = true;
   $("btnLogin").disabled = true;
-  $("btnLoginLabel").textContent = "Googleログイン画面へ移動中…";
+  $("btnLoginLabel").textContent = "Googleログイン画面を開いています…";
   const provider = new firebase.auth.GoogleAuthProvider();
   provider.setCustomParameters({ prompt: "select_account" });
 
-  const isMobile = /iPhone|iPad|iPod|Android/i.test(navigator.userAgent);
   try {
-    if(isMobile){
-      await auth.signInWithRedirect(provider);
-    } else {
-      await auth.signInWithPopup(provider);
-    }
+    await auth.signInWithPopup(provider);
   } catch(e) {
-    if(e.code === "auth/popup-blocked" || e.code === "auth/cancelled-popup-request"){
-      try {
-        await auth.signInWithRedirect(provider);
-        return;
-      } catch(re) { e = re; }
-    }
     $("btnLogin").disabled = false;
     $("btnLoginLabel").textContent = "Google でログイン";
-    $("authErr").innerHTML = `<b>ログインに失敗しました</b> (${esc(e.code || "error")})<br>${esc(e.message || "SafariまたはChromeで直接開いてお試しください。")}`;
+    if(e.code === "auth/popup-blocked"){
+      $("authErr").innerHTML = `<b>ポップアップがブロックされました</b><br>iPhoneの「設定」＞「アプリ」＞「Safari」＞「ポップアップブロック」をオフ（灰色）にしてからもう一度押してください。`;
+    } else {
+      $("authErr").innerHTML = `<b>ログインに失敗しました</b> (${esc(e.code || "error")})<br>${esc(e.message || "Safariで直接開いてお試しください。")}`;
+    }
     $("authErr").hidden = false;
   }
 };
