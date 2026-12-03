@@ -1,0 +1,1346 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>顧客DB・営業案件管理システム</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=BIZ+UDPGothic:wght@400;700&family=Inter:wght@500;700&display=swap">
+<style>
+:root{
+  --navy:#1A1A2E; --accent:#FF9900; --accent-ink:#1A1A2E;
+  --bg:#F5F5F8; --card:#FFFFFF; --line:#E1E1EA; --fg:#1A1A2E; --muted:#66667A;
+  --row-hover:#FFF6E6; --chip:#EFEFF5; --chip-ink:#3D3D55; --memo:#9A5A00; --memo-bg:#FFF8EC;
+  --link-bg:#E8EEFA; --link-ink:#1F4FA0; --danger:#C0392B; --danger-bg:#FDEDEC; --ok:#1E7A3C;
+  --head-ink:#FFFFFF; --head-sub:#C9C9D6; --head-btn:#2A2A48; --head-line:#4A4A6A;
+  --font:"Yu Gothic UI","Yu Gothic","BIZ UDPGothic","Hiragino Sans",system-ui,sans-serif;
+  --num:"Inter","Yu Gothic UI",system-ui,sans-serif;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --navy:#12121F; --accent:#FFA62B; --accent-ink:#12121F;
+  --bg:#17171F; --card:#20202C; --line:#33334A; --fg:#ECECF4; --muted:#A3A3B8;
+  --row-hover:#2C2618; --chip:#2C2C3E; --chip-ink:#D5D5E5; --memo:#FFC266; --memo-bg:#2A2416;
+  --link-bg:#1F2A44; --link-ink:#9FBEF5; --danger:#FF7A6B; --danger-bg:#3A1D1B; --ok:#7FD99A;
+  --head-ink:#FFFFFF; --head-sub:#A3A3B8; --head-btn:#26263A; --head-line:#3D3D58; color-scheme:dark
+}}
+*{box-sizing:border-box}
+body{margin:0;padding:0;background:var(--bg);color:var(--fg);font-family:var(--font);font-size:13px}
+button,input,select,textarea{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.pad{padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+[hidden]{display:none!important}
+
+/* Header */
+header{background:var(--navy);color:var(--head-ink);border-bottom:4px solid var(--accent)}
+header .in{padding-block:12px;display:flex;align-items:center;gap:10px 14px;flex-wrap:wrap}
+header h1{margin:0;font-size:18px;letter-spacing:.04em}
+header .sub{color:var(--head-sub);font-size:11px}
+.grow{flex:1}
+.nav-tabs{display:flex;border:1px solid var(--head-line);border-radius:6px;overflow:hidden}
+.nav-tabs button{padding:6px 14px;border:0;background:var(--head-btn);color:var(--head-sub);cursor:pointer;font-weight:600}
+.nav-tabs button[aria-pressed="true"]{background:var(--accent);color:var(--accent-ink);font-weight:700}
+.hbtn{padding:6px 12px;border-radius:6px;border:1px solid var(--head-line);background:var(--head-btn);color:var(--head-ink);cursor:pointer}
+.hbtn:hover{border-color:var(--accent)}
+.live{font-size:11px;color:var(--head-sub);border:1px solid var(--head-line);border-radius:6px;padding:5px 10px}
+.live.ok{color:#9BE3B5;border-color:#2E7D4F}.live.warn{color:#FFD699;border-color:#9A5A00}
+
+/* Auth Overlay */
+.auth-screen{position:fixed;inset:0;background:var(--bg);z-index:100;display:flex;align-items:center;justify-content:center;padding:20px}
+.auth-card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:32px 28px;max-width:420px;width:100%;text-align:center;box-shadow:0 12px 36px rgba(0,0,0,.15)}
+.auth-card h2{margin:0 0 8px;font-size:20px}
+.auth-card p{color:var(--muted);line-height:1.6;margin:0 0 24px}
+.gbtn{display:inline-flex;align-items:center;justify-content:center;gap:10px;width:100%;padding:12px;border-radius:8px;border:1px solid var(--line);background:#FFFFFF;color:#1A1A2E;font-weight:700;cursor:pointer;font-size:14px;box-shadow:0 2px 6px rgba(0,0,0,.08)}
+.gbtn:hover{background:#F8F9FA}
+.auth-err{color:var(--danger);background:var(--danger-bg);padding:10px;border-radius:8px;margin-top:16px;font-size:12px;text-align:left;line-height:1.5}
+
+/* Main & Dashboard */
+main{padding-block:16px 36px;display:grid;gap:14px}
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:10px}
+.tile{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px 14px;cursor:pointer;text-align:left;transition:border-color .15s}
+.tile:hover{border-color:var(--accent)}
+.tile[aria-pressed="true"]{box-shadow:inset 0 0 0 2px var(--accent);border-color:var(--accent)}
+.tile .n{font-family:var(--num);font-size:24px;font-weight:700;font-variant-numeric:tabular-nums;margin-bottom:2px}
+.tile .l{color:var(--muted);font-size:12px}
+.tile.hot .n{color:var(--accent)}
+.tile.alert{border-color:var(--danger);background:var(--danger-bg)}
+.tile.alert .n{color:var(--danger)}
+
+.panel{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px 14px;min-width:0}
+.panel-head{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:10px}
+.panel-head h2{font-size:13px;margin:0}
+.chart-ctrl{display:flex;gap:6px;align-items:center}
+.chart-ctrl select{padding:3px 8px;border:1px solid var(--line);border-radius:6px;background:var(--card);font-size:12px}
+
+.kb{display:grid;grid-template-columns:minmax(0,200px) 1fr;align-items:center;gap:8px;padding:3px 0;cursor:pointer;background:none;border:0;width:100%;text-align:left}
+.kb .k{font-size:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.kb:hover .k{color:var(--accent)}
+.kb .bars{display:flex;align-items:center;gap:6px;min-width:0}
+.kb .bar{height:14px;background:var(--accent);border-radius:3px;min-width:2px}.kb .bar.d{opacity:.35}
+.kb .c{font-size:12px;color:var(--muted);white-space:nowrap;font-variant-numeric:tabular-nums}
+
+/* Controls */
+.ctrl{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.ctrl select,.ctrl input{padding:6px 9px;border:1px solid var(--line);border-radius:6px;background:var(--card);max-width:100%}
+.ctrl input[type=search]{width:220px}
+.btn{padding:6px 12px;border:1px solid var(--line);border-radius:6px;background:var(--card);cursor:pointer;display:inline-flex;align-items:center;gap:4px}
+.btn:hover{border-color:var(--accent)}
+.btn.pri{background:var(--accent);border-color:var(--accent);color:var(--accent-ink);font-weight:700}
+.btn.dark{background:var(--navy);border-color:var(--navy);color:#FFFFFF}
+.btn.ai{background:linear-gradient(135deg,#2563EB,#7C3AED);border:0;color:#FFFFFF;font-weight:700}
+.btn.del{color:var(--danger)}
+.view-sw{display:flex;border:1px solid var(--line);border-radius:6px;overflow:hidden}
+.view-sw button{padding:5px 10px;border:0;background:var(--card);cursor:pointer;font-size:12px}
+.view-sw button[aria-pressed="true"]{background:var(--navy);color:#FFFFFF;font-weight:700}
+.count{color:var(--muted);margin-left:auto;font-size:12px}.count.f{color:var(--danger);font-weight:700}
+
+/* Table */
+.wrap{overflow-x:auto;background:var(--card);border:1px solid var(--line);border-radius:10px}
+table{border-collapse:collapse;width:100%}
+th{position:sticky;top:0;background:var(--navy);color:var(--head-ink);font-weight:600;text-align:left;padding:9px 10px;font-size:12px;white-space:nowrap;cursor:pointer;user-select:none}
+th .ar{color:var(--accent);margin-left:4px}
+td{padding:8px 10px;border-top:1px solid var(--line);vertical-align:top;line-height:1.5}
+td.nw{white-space:nowrap;font-variant-numeric:tabular-nums}
+td.num{text-align:right;white-space:nowrap;font-family:var(--num);font-variant-numeric:tabular-nums}
+td.wide{min-width:220px}
+td.t{min-width:200px;font-weight:700}
+td.int{color:var(--memo);background:var(--memo-bg);font-size:12px;min-width:160px}
+tr.done td{color:var(--muted)}tr.done td.t{font-weight:400}
+tr.stale td:first-child{border-left:4px solid var(--danger)}
+body.rw tbody tr[data-id]{cursor:pointer}body.rw tbody tr[data-id]:hover td{background:var(--row-hover)}
+.pill{display:inline-block;padding:2px 9px;border-radius:10px;font-size:11px;color:#FFFFFF;white-space:nowrap;font-weight:600}
+.chip{display:inline-block;padding:2px 7px;border-radius:6px;font-size:11px;font-weight:700;background:var(--chip);color:var(--chip-ink);white-space:nowrap}
+.badge-alert{display:inline-block;padding:1px 6px;border-radius:4px;font-size:10px;font-weight:700;background:var(--danger);color:#FFFFFF;margin-left:4px;vertical-align:middle}
+.badge-msg{display:inline-block;padding:1px 6px;border-radius:10px;font-size:10px;font-weight:700;background:var(--link-bg);color:var(--link-ink);margin-left:4px}
+.lk{display:inline-block;padding:2px 9px;border-radius:12px;font-size:11px;font-weight:700;text-decoration:none;background:var(--link-bg);color:var(--link-ink);white-space:nowrap}
+.empty td{padding:36px;text-align:center;color:var(--muted);cursor:default}
+
+/* Kanban Board */
+.kanban{display:flex;gap:12px;overflow-x:auto;padding-bottom:12px;align-items:flex-start}
+.kcol{min-width:260px;max-width:280px;background:var(--card);border:1px solid var(--line);border-radius:10px;display:flex;flex-direction:column;max-height:72vh}
+.kcol-head{padding:10px 12px;border-bottom:2px solid var(--line);display:flex;align-items:center;justify-content:space-between;font-weight:700;font-size:12px}
+.kcol-sum{font-size:11px;color:var(--muted);padding:4px 12px;background:var(--bg);border-bottom:1px solid var(--line);font-family:var(--num)}
+.kcol-body{padding:8px;display:grid;gap:8px;overflow-y:auto;min-height:120px}
+.kcol.drag-over{border-color:var(--accent);background:var(--row-hover)}
+.kcard{background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:10px;cursor:pointer;transition:transform .1s,box-shadow .1s}
+.kcard:hover{border-color:var(--accent);box-shadow:0 3px 10px rgba(0,0,0,.08)}
+.kcard.stale{border-left:4px solid var(--danger)}
+.kcard-cust{font-size:11px;color:var(--muted);margin-bottom:3px;font-weight:600}
+.kcard-title{font-weight:700;font-size:13px;margin-bottom:6px;line-height:1.4}
+.kcard-meta{display:flex;justify-content:space-between;align-items:center;font-size:11px;color:var(--muted);margin-top:6px;padding-top:6px;border-top:1px dashed var(--line)}
+.kcard-amt{font-family:var(--num);font-weight:700;color:var(--fg)}
+
+/* Dialog & 2-Pane Modal */
+dialog{border:0;border-radius:12px;padding:0;width:min(1040px,calc(100vw - 20px));background:var(--card);color:var(--fg);box-shadow:0 12px 44px rgba(0,0,0,.4)}
+dialog.narrow{width:min(760px,calc(100vw - 20px))}
+dialog::backdrop{background:rgba(18,18,31,.6)}
+.dh{background:var(--navy);color:#FFFFFF;padding:12px 16px;border-bottom:3px solid var(--accent);font-weight:700;display:flex;justify-content:space-between;align-items:center}
+.modal-split{display:grid;grid-template-columns:1.15fr 0.85fr;max-height:74vh}
+.modal-left{padding:14px 16px;overflow-y:auto;border-right:1px solid var(--line)}
+.modal-right{display:flex;flex-direction:column;background:var(--bg);max-height:74vh}
+.dbody{padding:14px 16px;max-height:74vh;overflow-y:auto}
+.form{display:grid;grid-template-columns:135px minmax(0,1fr);gap:8px 10px;align-items:start}
+.form label{font-size:12px;color:var(--muted);padding-top:6px}
+.form input,.form select,.form textarea,.st input,.st select,.st textarea{padding:6px 8px;border:1px solid var(--line);border-radius:6px;width:100%;background:var(--card)}
+.form textarea{min-height:54px;resize:vertical}.form .int{background:var(--memo-bg)}
+.dfoot{display:flex;flex-wrap:wrap;gap:8px;padding:10px 16px;border-top:1px solid var(--line);background:var(--card)}
+
+/* Chat Pane */
+.chat-head{padding:10px 14px;border-bottom:1px solid var(--line);font-weight:700;font-size:12px;background:var(--card);display:flex;justify-content:space-between;align-items:center}
+.chat-list{flex:1;overflow-y:auto;padding:12px;display:flex;flex-direction:column;gap:10px}
+.msg{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:8px 10px;font-size:12px;line-height:1.5}
+.msg.sys{background:var(--chip);border-style:dashed;color:var(--muted);font-size:11px;padding:6px 10px}
+.msg.mine{border-left:3px solid var(--accent)}
+.msg-top{display:flex;justify-content:space-between;font-size:11px;color:var(--muted);margin-bottom:4px}
+.msg-author{font-weight:700;color:var(--fg)}
+.msg-body{white-space:pre-wrap;word-break:break-word}
+.chat-input{padding:10px;border-top:1px solid var(--line);background:var(--card);display:grid;gap:6px}
+.chat-input textarea{width:100%;min-height:52px;padding:6px 8px;border:1px solid var(--line);border-radius:6px;background:var(--bg);resize:none}
+.chat-bar{display:flex;justify-content:space-between;align-items:center}
+.mention-hint{font-size:11px;color:var(--muted)}
+
+/* Combo box */
+.cb{position:relative}
+.cb input[role=combobox]{padding-right:28px}
+.cb-tg{position:absolute;right:4px;top:4px;border:0;background:none;cursor:pointer;color:var(--muted);padding:3px 6px}
+.cb-list{position:absolute;z-index:20;left:0;right:0;top:calc(100% + 2px);margin:0;padding:4px 0;list-style:none;background:var(--card);border:1px solid var(--line);border-radius:6px;box-shadow:0 6px 18px rgba(0,0,0,.22);max-height:200px;overflow:auto}
+.cb-list li{padding:6px 10px;cursor:pointer;display:flex;justify-content:space-between;gap:8px}
+.cb-list li:hover{background:var(--row-hover)}
+.cb-list .addnew{color:var(--link-ink);font-weight:700;border-top:1px solid var(--line)}
+
+/* Settings & AI Modal */
+.tabs{display:flex;gap:4px;flex-wrap:wrap;margin-bottom:12px}
+.tabs button{padding:5px 12px;border:1px solid var(--line);border-radius:16px;background:var(--card);cursor:pointer;font-size:12px}
+.tabs button[aria-selected="true"]{background:var(--navy);border-color:var(--navy);color:#FFFFFF}
+.st{width:100%;border-collapse:collapse}.st th{position:static;background:var(--chip);color:var(--chip-ink);cursor:default}
+.st td{padding:5px 4px}.st input[type=checkbox]{width:auto}.st input[type=color]{padding:0;height:28px;width:40px}
+.mini{padding:3px 8px;border:1px solid var(--line);border-radius:5px;background:var(--card);cursor:pointer;font-size:11px}
+.note{font-size:12px;color:var(--muted);line-height:1.6;margin:0 0 10px}
+.errs{color:var(--danger);font-size:12px;margin:8px 0 0;padding-left:18px}
+#sJson,#aiInput{width:100%;min-height:200px;font-family:ui-monospace,monospace;font-size:12px;padding:8px;border:1px solid var(--line);border-radius:6px;background:var(--card)}
+#aiInput{font-family:var(--font);min-height:140px}
+
+#toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:var(--navy);color:#FFFFFF;padding:10px 18px;border-radius:8px;z-index:99;box-shadow:0 4px 16px rgba(0,0,0,.3)}
+footer{text-align:center;color:var(--muted);font-size:11px;padding-block:16px;border-top:1px solid var(--line)}
+body:not(.rw) .needrw,body:not(.adm) .needadm{display:none!important}
+@media (max-width:780px){
+  .modal-split{grid-template-columns:1fr;max-height:78vh}
+  .modal-left{border-right:0;border-bottom:1px solid var(--line)}
+  .modal-right{min-height:300px}
+  .form{grid-template-columns:1fr}.form label{padding-top:0}
+}
+</style>
+</head>
+<body>
+
+<!-- Auth Screen -->
+<div id="authScreen" class="auth-screen">
+  <div class="auth-card">
+    <h2>顧客DB・営業案件管理</h2>
+    <p>社内メンバー専用の営業管理・顧客データベースです。<br>許可されたGoogleアカウントでログインしてください。</p>
+    <button type="button" class="gbtn" id="btnLogin">
+      <svg width="18" height="18" viewBox="0 0 48 48"><path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/><path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/><path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/><path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/></svg>
+      Google でログイン
+    </button>
+    <div id="authErr" class="auth-err" hidden></div>
+  </div>
+</div>
+
+<!-- App Shell -->
+<header>
+  <div class="in pad">
+    <h1 id="h1">顧客DB・営業案件管理</h1>
+    <span class="sub" id="sub">読み込み中…</span>
+    <span class="grow"></span>
+    <div class="nav-tabs" role="tablist">
+      <button type="button" id="tabDeals" aria-pressed="true">営業案件管理</button>
+      <button type="button" id="tabCusts" aria-pressed="false">顧客DB (企業マスタ)</button>
+    </div>
+    <button type="button" class="hbtn needadm" id="openSet">⚙ 設定・アクセス権限</button>
+    <button type="button" class="hbtn" id="btnLogout" title="ログアウト">ログアウト</button>
+    <span class="live" id="live">接続中…</span>
+  </div>
+</header>
+
+<main class="pad">
+  <!-- KPI Tiles -->
+  <div class="tiles" id="tiles"></div>
+
+  <!-- Customizable Chart Panel -->
+  <div class="panel" id="chartPanel">
+    <div class="panel-head">
+      <h2 id="chartTitle">集計グラフ</h2>
+      <div class="chart-ctrl">
+        <label for="chartGroup" style="font-size:11px;color:var(--muted)">集計軸:</label>
+        <select id="chartGroup"></select>
+        <label for="chartMetric" style="font-size:11px;color:var(--muted)">指標:</label>
+        <select id="chartMetric">
+          <option value="count">件数</option>
+          <option value="amount">見込み金額 (円)</option>
+        </select>
+      </div>
+    </div>
+    <div id="kbars"></div>
+  </div>
+
+  <!-- Action & Filter Bar -->
+  <div class="ctrl">
+    <button type="button" class="btn pri needrw" id="btnAdd">＋ 新規登録</button>
+    <button type="button" class="btn ai needrw" id="btnAiOpen">✨ AI自動起票 (議事録から抽出)</button>
+    <div class="view-sw" id="viewSwitch">
+      <button type="button" id="vTable" aria-pressed="true">一覧表</button>
+      <button type="button" id="vKanban" aria-pressed="false">カンバン</button>
+    </div>
+    <span id="filters" class="ctrl"></span>
+    <input type="search" id="fText" placeholder="キーワード検索..." autocomplete="off">
+    <button type="button" class="btn" id="btnReset">解除</button>
+    <span class="count" id="count"></span>
+  </div>
+
+  <!-- Table View -->
+  <div class="wrap" id="tableWrap">
+    <table>
+      <thead><tr id="thead"></tr></thead>
+      <tbody id="tbody"></tbody>
+    </table>
+  </div>
+
+  <!-- Kanban View -->
+  <div class="kanban" id="kanbanWrap" hidden></div>
+</main>
+
+<footer class="pad" id="foot"></footer>
+
+<!-- Edit & Realtime Chat Modal -->
+<dialog id="editDlg">
+  <div class="dh">
+    <span id="dTitle">詳細・編集</span>
+    <button type="button" class="mini" style="background:transparent;color:#fff;border-color:#666" onclick="document.getElementById('editDlg').close()">✕ 閉じる</button>
+  </div>
+  <div class="modal-split" id="modalSplit">
+    <div class="modal-left">
+      <form id="dForm" class="form"></form>
+      <div id="custRelatedBox" style="margin-top:16px;padding-top:12px;border-top:1px solid var(--line)" hidden>
+        <h3 style="font-size:12px;margin:0 0 8px;color:var(--muted)">この顧客の関連案件一覧</h3>
+        <div id="custRelatedList"></div>
+      </div>
+    </div>
+    <div class="modal-right" id="chatPane">
+      <div class="chat-head">
+        <span>💬 社内リアルタイムチャット・履歴</span>
+        <span id="chatCount" style="color:var(--muted);font-weight:400"></span>
+      </div>
+      <div class="chat-list" id="chatList"></div>
+      <div class="chat-input needrw">
+        <textarea id="chatMsg" placeholder="社内メンバーへ連絡・メモを残す (Ctrl+Enter で送信)..."></textarea>
+        <div class="chat-bar">
+          <span class="mention-hint" id="mentionQuick"></span>
+          <button type="button" class="btn pri" id="btnSendChat">送信</button>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="dfoot">
+    <button type="button" class="btn del needrw" id="dDel">削除</button>
+    <span class="grow"></span>
+    <button type="button" class="btn" onclick="document.getElementById('editDlg').close()">キャンセル</button>
+    <button type="button" class="btn pri needrw" id="dOk">保存して反映</button>
+  </div>
+</dialog>
+
+<!-- AI Auto-Draft Modal -->
+<dialog id="aiDlg" class="narrow">
+  <div class="dh">
+    <span>✨ AI自動起票（議事録・商談メモから自動抽出）</span>
+    <button type="button" class="mini" style="background:transparent;color:#fff;border-color:#666" onclick="document.getElementById('aiDlg').close()">✕</button>
+  </div>
+  <div class="dbody">
+    <p class="note">商談メモやWeb会議の文字起こしを貼り付けると、顧客名・案件名・フェーズ・見込み金額・次回アクション日を自動抽出して入力フォームにセットします。（※「⚙ 設定」でGemini APIキーを登録するとAI精度が向上し、未登録でもルールベース解析で自動抽出します）</p>
+    <textarea id="aiInput" placeholder="例：&#10;本日、株式会社サンプルの佐藤部長と初回商談を実施。&#10;営業管理システムの刷新を検討中で、予算は150万円ほど。&#10;来週火曜（2026-12-08）までに提案書と見積もりを作成する約束をした。担当は山田。"></textarea>
+  </div>
+  <div class="dfoot">
+    <span class="grow"></span>
+    <button type="button" class="btn" onclick="document.getElementById('aiDlg').close()">やめる</button>
+    <button type="button" class="btn ai" id="btnRunAi">解析して入力画面へ反映</button>
+  </div>
+</dialog>
+
+<!-- Settings Modal -->
+<dialog id="setDlg">
+  <div class="dh">
+    <span>⚙ システム設定・アクセス権限管理</span>
+    <button type="button" class="mini" style="background:transparent;color:#fff;border-color:#666" onclick="document.getElementById('setDlg').close()">✕</button>
+  </div>
+  <div class="dbody">
+    <div class="tabs" role="tablist" id="sTabs"></div>
+    <div id="sBody"></div>
+    <ul class="errs" id="sErr"></ul>
+  </div>
+  <div class="dfoot">
+    <button type="button" class="btn" id="sUndo">1つ前の設定に戻す</button>
+    <span class="grow"></span>
+    <button type="button" class="btn" onclick="document.getElementById('setDlg').close()">閉じる</button>
+    <button type="button" class="btn pri" id="sSave">設定を保存して全員に反映</button>
+  </div>
+</dialog>
+
+<div id="toast" hidden></div>
+
+<!-- Firebase SDK (Compat v10 for single-file reliability) -->
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+
+<script>
+/* ===== Firebase 接続設定 ===== */
+const firebaseConfig = {
+  apiKey: "AIzaSyAATlatkWAWPRFCrrnBabWnNZY09p86xH8",
+  authDomain: "sales-crm-app-b338a.firebaseapp.com",
+  projectId: "sales-crm-app-b338a",
+  storageBucket: "sales-crm-app-b338a.firebasestorage.app",
+  messagingSenderId: "45598335659",
+  appId: "1:45598335659:web:d22970299a8e9cb8844dee",
+  measurementId: "G-7SXTP1HW5R"
+};
+
+firebase.initializeApp(firebaseConfig);
+const auth = firebase.auth();
+const db = firebase.firestore();
+
+/* ===== 既定の設定 (スプレッドシートのように柔軟に変更可能) ===== */
+const DEFAULT_CONFIG = {
+  schema: 2,
+  title: "顧客DB・営業案件管理",
+  subtitle: "Sales & CRM Pipeline",
+  footer: "Internal Sales & Customer Database",
+  staleDays: 7,
+  geminiApiKey: "",
+  access: {
+    allowedDomains: ["ys-lifes.com"],
+    allowedEmails: [],
+    adminEmails: []
+  },
+  dashboard: {
+    dealChartField: "owner",
+    custChartField: "rank"
+  },
+  states: [
+    {key:"st_lead", label:"1. 初回接触・リード", color:"#64748B", done:false, prob:10},
+    {key:"st_hear", label:"2. ヒアリング・課題特定", color:"#E08600", done:false, prob:30},
+    {key:"st_prop", label:"3. 提案・デモ実施", color:"#2F80ED", done:false, prob:50},
+    {key:"st_nego", label:"4. 見積提示・条件交渉", color:"#7B61FF", done:false, prob:80},
+    {key:"st_won",  label:"5. 受注 (成約)", color:"#27AE60", done:true,  prob:100},
+    {key:"st_lost", label:"6. 失注・見送り", color:"#94A3B8", done:true,  prob:0}
+  ],
+  dealFields: [
+    {key:"customerName", label:"顧客企業名", type:"customer", table:true, filter:true, required:true},
+    {key:"title", label:"案件・商談名", type:"text", table:true, required:true},
+    {key:"state", label:"フェーズ", type:"state", table:true, filter:true},
+    {key:"amount", label:"見込み金額", type:"number", table:true},
+    {key:"owner", label:"営業担当", type:"combo", table:true, filter:true},
+    {key:"nextDate", label:"次回アクション日", type:"date", table:true},
+    {key:"nextAction", label:"次回アクション内容", type:"area", table:true},
+    {key:"source", label:"流入経路", type:"select", options:["Web問い合わせ","紹介","展示会・セミナー","アウトバウンド","既存深耕"], table:false, filter:true},
+    {key:"memo", label:"商談メモ・詳細", type:"area", table:true, internal:true},
+    {key:"link", label:"提案書・フォルダURL", type:"url", table:true}
+  ],
+  custFields: [
+    {key:"name", label:"企業名", type:"text", table:true, required:true},
+    {key:"rank", label:"顧客ランク", type:"select", options:["S (最重要)","A (有望)","B (通常)","C (育成)"], table:true, filter:true},
+    {key:"industry", label:"業界・業種", type:"combo", table:true, filter:true},
+    {key:"contactName", label:"先方キーマン", type:"text", table:true},
+    {key:"contactEmail", label:"メールアドレス", type:"text", table:true},
+    {key:"contactPhone", label:"電話番号", type:"text", table:true},
+    {key:"owner", label:"主担当営業", type:"combo", table:true, filter:true},
+    {key:"memo", label:"企業備考・特徴", type:"area", table:true, internal:true},
+    {key:"link", label:"企業HP・資料URL", type:"url", table:false}
+  ]
+};
+
+const FIELD_TYPES = {
+  text:"1行テキスト", area:"複数行テキスト", number:"数値・金額", date:"日付",
+  url:"リンク(URL)", select:"プルダウン選択", combo:"候補入力(追加可)",
+  customer:"顧客DB連携", state:"フェーズ(進行状態)"
+};
+
+/* ===== アプリ状態 ===== */
+const clone = o => JSON.parse(JSON.stringify(o));
+let CFG = clone(DEFAULT_CONFIG), cfgFromDb = false;
+let currentUser = null, canWrite = false, canAdmin = false;
+let activeTab = "deals"; // "deals" | "custs"
+let viewMode = "table";  // "table" | "kanban"
+let deals = [], custs = [], OPTS = {};
+let sortKey = "__default", sortDir = 1, quickFilter = "";
+let editingId = null, chatUnsub = null;
+
+const $ = id => document.getElementById(id);
+const esc = s => String(s??"").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const norm = s => String(s??"").normalize("NFKC").toLowerCase().replace(/[ァ-ヶ]/g, c => String.fromCharCode(c.charCodeAt(0)-0x60)).replace(/\s+/g,"");
+const hid = s => { let h=0x811c9dc5; for(const ch of norm(s)){h^=ch.codePointAt(0);h=Math.imul(h,16777619)>>>0;} return "i"+h.toString(16); };
+const fmtYen = n => Number(n) ? "¥" + Number(n).toLocaleString("ja-JP") : "-";
+const fmtDate = s => /^\d{4}-\d{2}-\d{2}$/.test(s||"") ? `${+s.slice(5,7)}/${+s.slice(8)}` : esc(s);
+const todayStr = () => new Date().toISOString().slice(0,10);
+const okUrl = u => /^https?:\/\//i.test(u||"");
+
+function toast(msg){
+  const el = $("toast"); el.textContent = msg; el.hidden = false;
+  clearTimeout(toast.t); toast.t = setTimeout(() => el.hidden = true, 3200);
+}
+function setLive(msg, cls){
+  const el = $("live"); el.textContent = msg; el.className = "live " + (cls||"");
+}
+
+/* ===== 放置案件・期限切れ判定 ===== */
+function getStaleInfo(deal){
+  const st = CFG.states.find(s => s.key === deal.state);
+  if(st?.done) return null;
+  const reasons = [];
+  const daysLimit = Number(CFG.staleDays) || 7;
+  const lastTs = deal.lastActivityAt || deal._at || "";
+  if(lastTs){
+    const diffDays = Math.floor((Date.now() - new Date(lastTs).getTime()) / 86400000);
+    if(diffDays >= daysLimit) reasons.push(`${diffDays}日更新なし`);
+  }
+  if(!deal.nextDate){
+    reasons.push("次回予定未定");
+  } else if(deal.nextDate < todayStr()){
+    reasons.push("期限超過");
+  }
+  return reasons.length ? reasons.join("・") : null;
+}
+
+/* ===== 認証 & アクセス制限チェック ===== */
+function checkAccess(user){
+  const email = (user.email || "").toLowerCase();
+  const domain = email.split("@")[1] || "";
+  const acc = CFG.access || {};
+  const domains = (acc.allowedDomains || []).map(d => d.toLowerCase().trim()).filter(Boolean);
+  const emails = (acc.allowedEmails || []).map(e => e.toLowerCase().trim()).filter(Boolean);
+  const admins = (acc.adminEmails || []).map(e => e.toLowerCase().trim()).filter(Boolean);
+
+  // 未設定（初回起動時）はログインした最初のユーザーを許可＆管理者扱い
+  if(!cfgFromDb || (domains.length === 0 && emails.length === 0)){
+    return { allowed: true, admin: true };
+  }
+  const isAllowed = domains.includes(domain) || emails.includes(email) || admins.includes(email);
+  const isAdmin = admins.length === 0 ? isAllowed : admins.includes(email);
+  return { allowed: isAllowed, admin: isAdmin };
+}
+
+$("btnLogin").onclick = async () => {
+  $("authErr").hidden = true;
+  const provider = new firebase.auth.GoogleAuthProvider();
+  try {
+    await auth.signInWithPopup(provider);
+  } catch(e) {
+    $("authErr").textContent = "ログインに失敗しました: " + (e.message || e.code);
+    $("authErr").hidden = false;
+  }
+};
+
+$("btnLogout").onclick = () => auth.signOut();
+
+auth.onAuthStateChanged(async user => {
+  if(!user){
+    currentUser = null;
+    $("authScreen").hidden = false;
+    return;
+  }
+  // 設定を先に取得して権限判定
+  try {
+    const snap = await db.doc("config/main").get();
+    if(snap.exists){
+      const {_at, ...rest} = snap.data();
+      CFG = { ...clone(DEFAULT_CONFIG), ...rest };
+      cfgFromDb = true;
+    }
+  } catch(e) {
+    console.warn("Config read error:", e);
+  }
+
+  const perm = checkAccess(user);
+  if(!perm.allowed){
+    await auth.signOut();
+    $("authScreen").hidden = false;
+    $("authErr").innerHTML = `<b>アクセス権限がありません</b><br>アカウント「${esc(user.email)}」は許可リストに含まれていません。管理者にドメインまたはメールアドレスの追加を依頼してください。`;
+    $("authErr").hidden = false;
+    return;
+  }
+
+  currentUser = user;
+  canWrite = true;
+  canAdmin = perm.admin;
+  document.body.classList.toggle("rw", canWrite);
+  document.body.classList.toggle("adm", canAdmin);
+  $("authScreen").hidden = true;
+  setLive(`${user.displayName || user.email} (${canAdmin ? "管理者" : "メンバー"})`, "ok");
+  startListeners();
+});
+
+/* ===== Firestore リアルタイム購読 ===== */
+let unsubs = [];
+function startListeners(){
+  unsubs.forEach(u => u());
+  unsubs = [];
+
+  unsubs.push(db.doc("config/main").onSnapshot(snap => {
+    if(snap.exists){
+      const {_at, ...rest} = snap.data();
+      CFG = { ...clone(DEFAULT_CONFIG), ...rest };
+      cfgFromDb = true;
+      const perm = checkAccess(currentUser);
+      canAdmin = perm.admin;
+      document.body.classList.toggle("adm", canAdmin);
+    }
+    rebuildUI();
+  }));
+
+  unsubs.push(db.collection("deals").onSnapshot(snap => {
+    deals = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+    rebuildUI();
+  }, err => setLive("案件データ受信エラー: " + err.code, "warn")));
+
+  unsubs.push(db.collection("customers").onSnapshot(snap => {
+    custs = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+    rebuildUI();
+  }, err => setLive("顧客データ受信エラー: " + err.code, "warn")));
+
+  // Combo options
+  const comboKeys = new Set([
+    ...CFG.dealFields.filter(f => f.type === "combo").map(f => f.key),
+    ...CFG.custFields.filter(f => f.type === "combo").map(f => f.key)
+  ]);
+  comboKeys.forEach(k => {
+    unsubs.push(db.collection(`options/${k}/items`).onSnapshot(snap => {
+      OPTS[k] = snap.docs.map(d => ({ id: d.id, ...d.data() })).filter(o => o.label);
+      buildFilters();
+    }));
+  });
+}
+
+/* ===== UI 描画・ダッシュボード ===== */
+function activeFields(){
+  return activeTab === "deals" ? CFG.dealFields : CFG.custFields;
+}
+
+function rebuildUI(){
+  $("h1").textContent = CFG.title;
+  document.title = CFG.title;
+  $("sub").textContent = `${CFG.subtitle || ""} ｜ 案件 ${deals.length}件 / 顧客 ${custs.length}社`;
+  $("foot").textContent = `${CFG.footer || ""} — Powered by Firebase Realtime Sync`;
+  $("viewSwitch").hidden = activeTab !== "deals";
+  $("btnAiOpen").hidden = activeTab !== "deals";
+  buildChartSelectors();
+  buildFilters();
+  renderAll();
+}
+
+function buildChartSelectors(){
+  const sel = $("chartGroup");
+  const cur = sel.value;
+  const fields = activeFields().filter(f => ["state","select","combo","customer"].includes(f.type));
+  sel.innerHTML = fields.map(f => `<option value="${f.key}">${esc(f.label)}別</option>`).join("");
+  const def = activeTab === "deals" ? (CFG.dashboard?.dealChartField || "owner") : (CFG.dashboard?.custChartField || "rank");
+  if(cur && [...sel.options].some(o => o.value === cur)) sel.value = cur;
+  else if([...sel.options].some(o => o.value === def)) sel.value = def;
+  $("chartMetric").hidden = activeTab !== "deals";
+}
+
+function buildFilters(){
+  const keep = {};
+  document.querySelectorAll("#filters select").forEach(s => keep[s.id] = s.value);
+  const fields = activeFields().filter(f => f.filter);
+  $("filters").innerHTML = fields.map(f => {
+    let opts = [];
+    if(f.type === "state") opts = CFG.states.map(s => [s.key, s.label]);
+    else if(f.type === "select") opts = (f.options || []).map(o => [o, o]);
+    else if(f.type === "customer") opts = [...new Set(deals.map(d => d.customerName).filter(Boolean))].sort().map(v => [v, v]);
+    else {
+      const list = activeTab === "deals" ? deals : custs;
+      opts = [...new Set([...(OPTS[f.key]||[]).map(o=>o.label), ...list.map(r=>r[f.key]).filter(Boolean)])].sort().map(v => [v, v]);
+    }
+    return `<select id="flt_${f.key}" data-k="${f.key}"><option value="">${esc(f.label)}: すべて</option>${opts.map(([v,l]) => `<option value="${esc(v)}">${esc(l)}</option>`).join("")}</select>`;
+  }).join("");
+  document.querySelectorAll("#filters select").forEach(s => {
+    if(keep[s.id]) s.value = keep[s.id];
+    s.onchange = renderAll;
+  });
+}
+
+function renderAll(){
+  renderDashboard();
+  if(activeTab === "deals" && viewMode === "kanban"){
+    $("tableWrap").hidden = true;
+    $("kanbanWrap").hidden = false;
+    renderKanban();
+  } else {
+    $("tableWrap").hidden = false;
+    $("kanbanWrap").hidden = true;
+    renderTable();
+  }
+}
+
+function renderDashboard(){
+  if(activeTab === "deals"){
+    const openDeals = deals.filter(d => !CFG.states.find(s => s.key === d.state)?.done);
+    const wonDeals = deals.filter(d => d.state === "st_won" || CFG.states.find(s => s.key === d.state)?.prob === 100);
+    const staleDeals = deals.filter(d => !!getStaleInfo(d));
+    const totalAmt = openDeals.reduce((a,d) => a + (Number(d.amount)||0), 0);
+    const weightedAmt = openDeals.reduce((a,d) => {
+      const prob = CFG.states.find(s => s.key === d.state)?.prob ?? 50;
+      return a + (Number(d.amount)||0) * (prob / 100);
+    }, 0);
+    const wonAmt = wonDeals.reduce((a,d) => a + (Number(d.amount)||0), 0);
+
+    const tileDefs = [
+      { k:"", l:"進行中の案件数", n:`${openDeals.length} 件`, cls:"hot" },
+      { k:"stale", l:`⚠️ 要フォロー (放置・期限切れ)`, n:`${staleDeals.length} 件`, cls: staleDeals.length ? "alert" : "" },
+      { k:"open_amt", l:"進行中 見込み総額", n:fmtYen(totalAmt), cls:"" },
+      { k:"weighted", l:"確度加重 見込み額", n:fmtYen(Math.round(weightedAmt)), cls:"" },
+      { k:"won", l:"受注成約 累計", n:`${wonDeals.length}件 / ${fmtYen(wonAmt)}`, cls:"" }
+    ];
+    $("tiles").innerHTML = tileDefs.map(t => `<button type="button" class="tile ${t.cls}" aria-pressed="${quickFilter===t.k}" data-q="${t.k}"><div class="n">${t.n}</div><div class="l">${t.l}</div></button>`).join("");
+  } else {
+    const rankS = custs.filter(c => (c.rank||"").startsWith("S")).length;
+    const activeCustIds = new Set(deals.map(d => d.customerId).filter(Boolean));
+    const totalLtv = deals.filter(d => CFG.states.find(s => s.key === d.state)?.done && d.state !== "st_lost").reduce((a,d) => a + (Number(d.amount)||0), 0);
+    const tileDefs = [
+      { k:"", l:"登録顧客数 (全社)", n:`${custs.length} 社`, cls:"hot" },
+      { k:"rankS", l:"Sランク (最重要顧客)", n:`${rankS} 社`, cls:"" },
+      { k:"hasDeal", l:"商談履歴あり企業", n:`${activeCustIds.size} 社`, cls:"" },
+      { k:"ltv", l:"全顧客 累計成約金額", n:fmtYen(totalLtv), cls:"" }
+    ];
+    $("tiles").innerHTML = tileDefs.map(t => `<button type="button" class="tile ${t.cls}" aria-pressed="${quickFilter===t.k}" data-q="${t.k}"><div class="n">${t.n}</div><div class="l">${t.l}</div></button>`).join("");
+  }
+  document.querySelectorAll(".tile").forEach(btn => btn.onclick = () => {
+    quickFilter = (quickFilter === btn.dataset.q) ? "" : btn.dataset.q;
+    renderAll();
+  });
+
+  // Graph
+  const gKey = $("chartGroup").value;
+  const metric = activeTab === "deals" ? $("chartMetric").value : "count";
+  const list = activeTab === "deals" ? deals : custs;
+  const groups = new Map();
+
+  if(gKey === "state"){
+    CFG.states.forEach(s => groups.set(s.key, { label: s.label, open: 0, done: 0 }));
+  }
+  list.forEach(item => {
+    const raw = item[gKey] || "(未設定)";
+    const label = gKey === "state" ? (CFG.states.find(s => s.key === raw)?.label || raw) : raw;
+    const key = gKey === "state" ? raw : label;
+    if(!groups.has(key)) groups.set(key, { label, open: 0, done: 0 });
+    const g = groups.get(key);
+    const val = metric === "amount" ? (Number(item.amount)||0) : 1;
+    const isDone = activeTab === "deals" && !!CFG.states.find(s => s.key === item.state)?.done;
+    if(isDone) g.done += val; else g.open += val;
+  });
+
+  const entries = [...groups.entries()].filter(([,v]) => (v.open + v.done) > 0 || gKey === "state");
+  const maxVal = Math.max(1, ...entries.map(([,v]) => v.open + v.done));
+  $("chartTitle").textContent = `${$("chartGroup").selectedOptions[0]?.textContent || "集計"} (${metric === "amount" ? "見込み金額" : "件数"})`;
+  $("kbars").innerHTML = entries.map(([k, v]) => {
+    const tot = v.open + v.done;
+    const disp = metric === "amount" ? fmtYen(tot) : `${tot} 件` + (activeTab==="deals" ? ` (進行中 ${v.open})` : "");
+    return `<button type="button" class="kb" data-gk="${esc(k)}"><span class="k">${esc(v.label)}</span><span class="bars"><span class="bar" style="width:${(v.open/maxVal)*62}%"></span><span class="bar d" style="width:${(v.done/maxVal)*62}%"></span><span class="c">${disp}</span></span></button>`;
+  }).join("") || `<p class="note">データがありません</p>`;
+
+  document.querySelectorAll(".kb").forEach(b => b.onclick = () => {
+    const flt = $("flt_" + gKey);
+    if(flt){ flt.value = b.dataset.gk === "(未設定)" ? "" : b.dataset.gk; renderAll(); }
+  });
+}
+
+function getFilteredList(){
+  const rawList = activeTab === "deals" ? deals : custs;
+  const ft = $("fText").value.trim().toLowerCase();
+  const flts = [...document.querySelectorAll("#filters select")].filter(s => s.value).map(s => [s.dataset.k, s.value]);
+
+  return rawList.filter(item => {
+    if(activeTab === "deals"){
+      const isDone = !!CFG.states.find(s => s.key === item.state)?.done;
+      if(quickFilter === "stale" && !getStaleInfo(item)) return false;
+      if(quickFilter === "won" && isDone && item.state === "st_lost") return false;
+      if(quickFilter === "won" && !isDone) return false;
+      if((quickFilter === "open_amt" || quickFilter === "weighted") && isDone) return false;
+    } else {
+      if(quickFilter === "rankS" && !(item.rank||"").startsWith("S")) return false;
+      if(quickFilter === "hasDeal" && !deals.some(d => d.customerId === item.id)) return false;
+    }
+    if(!flts.every(([k,v]) => String(item[k]??"") === v)) return false;
+    if(ft && !Object.values(item).some(v => typeof v === "string" && v.toLowerCase().includes(ft))) return false;
+    return true;
+  });
+}
+
+function renderTable(){
+  const cols = activeFields().filter(f => f.table);
+  const list = getFilteredList();
+
+  // Sort
+  list.sort((a, b) => {
+    if(sortKey === "__default"){
+      if(activeTab === "deals"){
+        const ia = CFG.states.findIndex(s => s.key === a.state);
+        const ib = CFG.states.findIndex(s => s.key === b.state);
+        return (ia - ib) || String(a.nextDate||"9999").localeCompare(String(b.nextDate||"9999"));
+      }
+      return String(a.name||"").localeCompare(String(b.name||""), "ja");
+    }
+    const va = a[sortKey] ?? "", vb = b[sortKey] ?? "";
+    if(typeof va === "number" || typeof vb === "number") return ((Number(va)||0) - (Number(vb)||0)) * sortDir;
+    return String(va).localeCompare(String(vb), "ja") * sortDir;
+  });
+
+  $("thead").innerHTML = `<th data-k="code">${activeTab==="deals"?"案件No":"顧客No"}</th>` +
+    cols.map(f => `<th data-k="${f.key}">${esc(f.label)}${sortKey===f.key ? `<span class="ar">${sortDir>0?"▲":"▼"}</span>` : ""}</th>`).join("") +
+    (activeTab === "custs" ? `<th>関連案件数 / 成約額</th>` : "");
+
+  document.querySelectorAll("#thead th").forEach(th => th.onclick = () => {
+    const k = th.dataset.k;
+    if(sortKey === k) sortDir *= -1; else { sortKey = k; sortDir = 1; }
+    renderTable();
+  });
+
+  const totalCount = activeTab === "deals" ? deals.length : custs.length;
+  $("count").textContent = `${list.length} / ${totalCount} 件表示`;
+  $("count").classList.toggle("f", list.length !== totalCount);
+
+  $("tbody").innerHTML = list.map(item => {
+    const stale = activeTab === "deals" ? getStaleInfo(item) : null;
+    const isDone = activeTab === "deals" && !!CFG.states.find(s => s.key === item.state)?.done;
+    const msgBadge = item.msgCount ? `<span class="badge-msg">💬 ${item.msgCount}</span>` : "";
+    const staleBadge = stale ? `<span class="badge-alert">⚠️ ${esc(stale)}</span>` : "";
+
+    let extraCol = "";
+    if(activeTab === "custs"){
+      const rel = deals.filter(d => d.customerId === item.id || d.customerName === item.name);
+      const wonSum = rel.filter(d => CFG.states.find(s => s.key === d.state)?.done && d.state !== "st_lost").reduce((a,d) => a + (Number(d.amount)||0), 0);
+      extraCol = `<td class="nw">${rel.length}件 / ${fmtYen(wonSum)}</td>`;
+    }
+
+    return `<tr class="${isDone?"done":""} ${stale?"stale":""}" data-id="${esc(item.id)}">
+      <td class="nw">${esc(item.code || item.id.slice(0,6))}${msgBadge}</td>
+      ${cols.map(f => renderCell(f, item, staleBadge)).join("")}
+      ${extraCol}
+    </tr>`;
+  }).join("") || `<tr class="empty"><td colspan="${cols.length + 2}">該当するデータがありません。「＋ 新規登録」または「✨ AI自動起票」から追加してください。</td></tr>`;
+
+  document.querySelectorAll("#tbody tr[data-id]").forEach(tr => tr.onclick = () => openEditModal(tr.dataset.id));
+}
+
+function renderCell(f, item, staleBadge){
+  const v = item[f.key];
+  if(f.type === "state"){
+    const s = CFG.states.find(x => x.key === v);
+    return `<td class="nw"><span class="pill" style="background:${esc(s?.color||"#888")}">${esc(s?.label||v||"未設定")}</span></td>`;
+  }
+  if(f.type === "number") return `<td class="num">${fmtYen(v)}</td>`;
+  if(f.type === "date") return `<td class="nw">${fmtDate(v)}${f.key==="nextDate" ? staleBadge : ""}</td>`;
+  if(f.type === "url") return `<td class="nw">${okUrl(v) ? `<a class="lk" href="${esc(v)}" target="_blank" rel="noopener" onclick="event.stopPropagation()">開く</a>` : esc(v)}</td>`;
+  if(f.key === "title" || f.key === "name") return `<td class="t">${esc(v)}${activeTab==="custs" && staleBadge ? staleBadge : ""}</td>`;
+  if(f.internal) return `<td class="int">${esc(v)}</td>`;
+  if(f.type === "area") return `<td class="wide">${esc(v)}</td>`;
+  return `<td>${esc(v)}</td>`;
+}
+
+/* ===== カンバンボード表示 (ドラッグ＆ドロップ対応) ===== */
+function renderKanban(){
+  const list = getFilteredList();
+  $("count").textContent = `${list.length} / ${deals.length} 件表示`;
+
+  $("kanbanWrap").innerHTML = CFG.states.map(st => {
+    const colDeals = list.filter(d => d.state === st.key);
+    const colSum = colDeals.reduce((a,d) => a + (Number(d.amount)||0), 0);
+    return `<div class="kcol" data-state="${esc(st.key)}">
+      <div class="kcol-head" style="border-bottom-color:${esc(st.color)}">
+        <span>${esc(st.label)}</span>
+        <span class="chip">${colDeals.length}</span>
+      </div>
+      <div class="kcol-sum">合計: ${fmtYen(colSum)}</div>
+      <div class="kcol-body">
+        ${colDeals.map(d => {
+          const stale = getStaleInfo(d);
+          return `<div class="kcard ${stale?"stale":""}" draggable="true" data-id="${esc(d.id)}">
+            <div class="kcard-cust">${esc(d.customerName || "顧客未設定")} ${d.msgCount ? `💬${d.msgCount}` : ""}</div>
+            <div class="kcard-title">${esc(d.title)}</div>
+            ${stale ? `<div><span class="badge-alert">⚠️ ${esc(stale)}</span></div>` : ""}
+            <div class="kcard-meta">
+              <span>${esc(d.owner || "担当未定")} ${d.nextDate ? `・${fmtDate(d.nextDate)}` : ""}</span>
+              <span class="kcard-amt">${fmtYen(d.amount)}</span>
+            </div>
+          </div>`;
+        }).join("")}
+      </div>
+    </div>`;
+  }).join("");
+
+  // Click & Drag Events
+  document.querySelectorAll(".kcard").forEach(card => {
+    card.onclick = () => openEditModal(card.dataset.id);
+    card.ondragstart = e => e.dataTransfer.setData("text/plain", card.dataset.id);
+  });
+  document.querySelectorAll(".kcol").forEach(col => {
+    col.ondragover = e => { e.preventDefault(); col.classList.add("drag-over"); };
+    col.ondragleave = () => col.classList.remove("drag-over");
+    col.ondrop = async e => {
+      e.preventDefault();
+      col.classList.remove("drag-over");
+      const id = e.dataTransfer.getData("text/plain");
+      const newState = col.dataset.state;
+      const deal = deals.find(d => d.id === id);
+      if(!deal || deal.state === newState) return;
+      const oldLabel = CFG.states.find(s => s.key === deal.state)?.label || deal.state;
+      const newLabel = CFG.states.find(s => s.key === newState)?.label || newState;
+      const now = new Date().toISOString();
+      await db.doc(`deals/${id}`).update({ state: newState, lastActivityAt: now, _at: now });
+      await postSystemLog("deals", id, `フェーズを「${oldLabel}」→「${newLabel}」に変更しました`);
+      toast(`「${deal.title}」を ${newLabel} に移動しました`);
+    };
+  });
+}
+
+/* ===== 編集モーダル & リアルタイムチャット ===== */
+function openEditModal(id, prefill = null){
+  if(chatUnsub){ chatUnsub(); chatUnsub = null; }
+  editingId = id;
+  const list = activeTab === "deals" ? deals : custs;
+  const existing = id ? list.find(x => x.id === id) : null;
+  const data = existing || prefill || (activeTab === "deals" ? { state: CFG.states[0].key, owner: currentUser?.displayName || "" } : { rank: "B (通常)", owner: currentUser?.displayName || "" });
+
+  $("dTitle").textContent = existing
+    ? `${existing.code || ""} ${existing.title || existing.name || "編集"}`
+    : (activeTab === "deals" ? "新規営業案件の登録" : "新規顧客企業の登録");
+  $("dDel").hidden = !existing;
+
+  const fields = activeFields();
+  $("dForm").innerHTML = fields.map(f => `<label for="in_${f.key}">${esc(f.label)}${f.required?" *":""}</label>${buildInput(f, data[f.key], data)}`).join("");
+  setupComboListeners();
+
+  // Related deals for customer
+  const relBox = $("custRelatedBox");
+  if(activeTab === "custs" && existing){
+    const rel = deals.filter(d => d.customerId === existing.id || d.customerName === existing.name);
+    relBox.hidden = false;
+    $("custRelatedList").innerHTML = rel.length
+      ? rel.map(d => `<div style="padding:6px 8px;border:1px solid var(--line);border-radius:6px;margin-bottom:6px;display:flex;justify-content:space-between;font-size:12px"><span><b>${esc(d.title)}</b> (${esc(CFG.states.find(s=>s.key===d.state)?.label||"")})</span><span>${fmtYen(d.amount)}</span></div>`).join("")
+      : `<p class="note">紐づく商談案件はまだありません。</p>`;
+  } else {
+    relBox.hidden = true;
+  }
+
+  // Chat pane setup
+  const colName = activeTab === "deals" ? "deals" : "customers";
+  if(existing){
+    $("chatPane").hidden = false;
+    subscribeChat(colName, existing.id);
+  } else {
+    $("chatPane").hidden = false;
+    $("chatList").innerHTML = `<div class="msg sys">※ 一度「保存して反映」を押すと、この案件専用のリアルタイムチャットが利用できるようになります。</div>`;
+    $("chatCount").textContent = "";
+  }
+
+  $("editDlg").showModal();
+}
+
+function buildInput(f, val, rowData){
+  const v = val ?? "";
+  const cls = f.internal ? "int" : "";
+  if(f.type === "area") return `<textarea class="${cls}" name="${f.key}" id="in_${f.key}">${esc(v)}</textarea>`;
+  if(f.type === "state") return `<select name="${f.key}" id="in_${f.key}">${CFG.states.map(s => `<option value="${esc(s.key)}" ${s.key===v?"selected":""}>${esc(s.label)}</option>`).join("")}</select>`;
+  if(f.type === "select") return `<select name="${f.key}" id="in_${f.key}"><option value=""></option>${(f.options||[]).map(o => `<option value="${esc(o)}" ${o===v?"selected":""}>${esc(o)}</option>`).join("")}</select>`;
+  if(f.type === "customer"){
+    return `<div class="cb" data-cb="customer">
+      <input type="hidden" name="customerId" id="in_customerId" value="${esc(rowData?.customerId||"")}">
+      <input name="customerName" id="in_customerName" value="${esc(v)}" role="combobox" autocomplete="off" placeholder="企業名を入力または選択...">
+      <ul class="cb-list" hidden></ul>
+    </div>`;
+  }
+  if(f.type === "combo"){
+    return `<div class="cb" data-cb="${f.key}">
+      <input name="${f.key}" id="in_${f.key}" value="${esc(v)}" role="combobox" autocomplete="off" placeholder="入力または候補から選択...">
+      <ul class="cb-list" hidden></ul>
+    </div>`;
+  }
+  const typeMap = { number:"number", date:"date", url:"url" };
+  return `<input class="${cls}" type="${typeMap[f.type]||"text"}" name="${f.key}" id="in_${f.key}" value="${esc(v)}">`;
+}
+
+function setupComboListeners(){
+  document.querySelectorAll("#dForm .cb").forEach(box => {
+    const key = box.dataset.cb;
+    const inp = box.querySelector("[role=combobox]");
+    const ul = box.querySelector("ul");
+
+    const renderList = () => {
+      const q = inp.value.trim();
+      const nq = norm(q);
+      if(key === "customer"){
+        const hits = custs.filter(c => !nq || norm(c.name).includes(nq));
+        let h = hits.map(c => `<li data-id="${esc(c.id)}" data-v="${esc(c.name)}"><span>${esc(c.name)}</span><span style="color:var(--muted);font-size:11px">${esc(c.rank||"")}</span></li>`).join("");
+        if(q && !custs.some(c => norm(c.name) === nq)){
+          h += `<li class="addnew" data-addcust="1">＋「${esc(q)}」を顧客DBに新規登録して選択</li>`;
+        }
+        ul.innerHTML = h || `<li style="color:var(--muted)">顧客名を入力してください</li>`;
+      } else {
+        const all = OPTS[key] || [];
+        const hits = all.filter(o => !nq || norm(o.label).includes(nq));
+        let h = hits.map(o => `<li data-v="${esc(o.label)}">${esc(o.label)}</li>`).join("");
+        if(q && !all.some(o => norm(o.label) === nq)){
+          h += `<li class="addnew" data-addopt="1">＋「${esc(q)}」を候補に追加</li>`;
+        }
+        ul.innerHTML = h || `<li style="color:var(--muted)">候補がありません</li>`;
+      }
+      ul.hidden = false;
+    };
+
+    inp.onfocus = renderList;
+    inp.oninput = renderList;
+    inp.onblur = () => setTimeout(() => ul.hidden = true, 160);
+    ul.onmousedown = async e => {
+      const li = e.target.closest("li");
+      if(!li) return;
+      e.preventDefault();
+      if(li.dataset.addcust){
+        const name = inp.value.trim();
+        const code = "C-" + String(custs.length + 1).padStart(3, "0");
+        const docRef = await db.collection("customers").add({ name, code, rank: "B (通常)", owner: currentUser?.displayName || "", _at: new Date().toISOString() });
+        $("in_customerId").value = docRef.id;
+        inp.value = name;
+        toast(`顧客DBに「${name}」を登録しました`);
+      } else if(li.dataset.addopt){
+        const label = inp.value.trim();
+        await db.doc(`options/${key}/items/${hid(label)}`).set({ label, at: new Date().toISOString() });
+        inp.value = label;
+        toast(`候補に「${label}」を追加しました`);
+      } else if(li.dataset.v){
+        inp.value = li.dataset.v;
+        if(key === "customer" && $("in_customerId")) $("in_customerId").value = li.dataset.id || "";
+      }
+      ul.hidden = true;
+    };
+  });
+}
+
+$("dOk").onclick = async () => {
+  const formObj = {};
+  $("dForm").querySelectorAll("[name]").forEach(el => {
+    formObj[el.name] = el.type === "number" ? (el.value ? Number(el.value) : 0) : el.value.trim();
+  });
+
+  const missing = activeFields().filter(f => f.required && !formObj[f.key]);
+  if(missing.length){
+    toast(missing.map(f => f.label).join("・") + " を入力してください");
+    return;
+  }
+
+  const colName = activeTab === "deals" ? "deals" : "customers";
+  const now = new Date().toISOString();
+
+  // Auto-link or create customer if deal
+  if(activeTab === "deals" && formObj.customerName && !formObj.customerId){
+    const hit = custs.find(c => norm(c.name) === norm(formObj.customerName));
+    if(hit) formObj.customerId = hit.id;
+  }
+
+  try {
+    if(editingId){
+      const list = activeTab === "deals" ? deals : custs;
+      const prev = list.find(x => x.id === editingId) || {};
+      await db.doc(`${colName}/${editingId}`).update({ ...formObj, lastActivityAt: now, _at: now });
+
+      if(activeTab === "deals" && prev.state !== formObj.state){
+        const oldL = CFG.states.find(s => s.key === prev.state)?.label || "";
+        const newL = CFG.states.find(s => s.key === formObj.state)?.label || "";
+        await postSystemLog(colName, editingId, `フェーズを「${oldL}」→「${newL}」に更新しました`);
+      }
+      toast("更新内容を保存しました");
+    } else {
+      const prefix = activeTab === "deals" ? "D-" : "C-";
+      const count = (activeTab === "deals" ? deals.length : custs.length) + 1;
+      const code = prefix + String(count).padStart(3, "0");
+      const docRef = await db.collection(colName).add({ ...formObj, code, msgCount: 0, lastActivityAt: now, _at: now });
+      await postSystemLog(colName, docRef.id, `${currentUser?.displayName || "メンバー"} が新規登録しました`);
+      toast(`${code} を新規登録しました`);
+    }
+    $("editDlg").close();
+  } catch(e) {
+    toast("保存エラー: " + e.message);
+  }
+};
+
+$("dDel").onclick = async () => {
+  if(!editingId || !confirm("本当に削除しますか？（この操作は取り消せません）")) return;
+  const colName = activeTab === "deals" ? "deals" : "customers";
+  await db.doc(`${colName}/${editingId}`).delete();
+  $("editDlg").close();
+  toast("削除しました");
+};
+
+/* ===== 社内リアルタイムチャット機能 ===== */
+function subscribeChat(colName, docId){
+  const owners = [...new Set([...(OPTS["owner"]||[]).map(o=>o.label), ...deals.map(d=>d.owner).filter(Boolean)])];
+  $("mentionQuick").innerHTML = owners.slice(0,4).map(o => `<button type="button" class="mini" style="margin-right:3px" onclick="insertMention('${esc(o)}')">@${esc(o)}</button>`).join("");
+
+  chatUnsub = db.collection(`${colName}/${docId}/messages`).orderBy("at", "asc").onSnapshot(snap => {
+    const msgs = snap.docs.map(d => d.data());
+    $("chatCount").textContent = `${msgs.length} 件`;
+    $("chatList").innerHTML = msgs.map(m => {
+      const dt = m.at ? new Date(m.at).toLocaleString("ja-JP", { month:"numeric", day:"numeric", hour:"2-digit", minute:"2-digit" }) : "";
+      if(m.type === "system"){
+        return `<div class="msg sys">⚙️ ${esc(m.text)} <span style="float:right">${dt}</span></div>`;
+      }
+      const isMine = m.uid === currentUser?.uid;
+      return `<div class="msg ${isMine?"mine":""}">
+        <div class="msg-top"><span class="msg-author">${esc(m.author)}</span><span>${dt}</span></div>
+        <div class="msg-body">${esc(m.text)}</div>
+      </div>`;
+    }).join("") || `<div class="msg sys">まだメッセージはありません。社内の共有事項や相談を書き込めます。</div>`;
+    $("chatList").scrollTop = $("chatList").scrollHeight;
+  });
+
+  $("btnSendChat").onclick = () => sendChatMessage(colName, docId);
+  $("chatMsg").onkeydown = e => {
+    if((e.ctrlKey || e.metaKey) && e.key === "Enter"){ e.preventDefault(); sendChatMessage(colName, docId); }
+  };
+}
+
+window.insertMention = name => {
+  const ta = $("chatMsg");
+  ta.value += (ta.value && !ta.value.endsWith(" ") ? " " : "") + `@${name} `;
+  ta.focus();
+};
+
+async function sendChatMessage(colName, docId){
+  const ta = $("chatMsg");
+  const text = ta.value.trim();
+  if(!text || !editingId) return;
+  ta.value = "";
+  const now = new Date().toISOString();
+  await db.collection(`${colName}/${docId}/messages`).add({
+    type: "user",
+    text,
+    uid: currentUser.uid,
+    author: currentUser.displayName || currentUser.email,
+    at: now
+  });
+  await db.doc(`${colName}/${docId}`).update({
+    lastActivityAt: now,
+    msgCount: firebase.firestore.FieldValue.increment(1)
+  });
+}
+
+async function postSystemLog(colName, docId, text){
+  await db.collection(`${colName}/${docId}/messages`).add({
+    type: "system",
+    text,
+    at: new Date().toISOString()
+  });
+}
+
+/* ===== AI 自動起票（議事録・商談メモ解析） ===== */
+$("btnAiOpen").onclick = () => { $("aiInput").value = ""; $("aiDlg").showModal(); };
+
+$("btnRunAi").onclick = async () => {
+  const text = $("aiInput").value.trim();
+  if(!text){ toast("議事録やメモを貼り付けてください"); return; }
+  $("btnRunAi").disabled = true;
+  $("btnRunAi").textContent = "解析中…";
+
+  try {
+    let extracted = null;
+    if(CFG.geminiApiKey){
+      // Gemini API が設定されている場合は高精度LLM抽出
+      const prompt = `以下の商談メモから営業案件情報を抽出し、純粋なJSONのみを返してください。
+キー: customerName(顧客企業名), title(商談・案件名), state(次のいずれか: ${CFG.states.map(s=>s.key+"="+s.label).join(", ")}), amount(数値・円単位), owner(営業担当者名), nextDate(YYYY-MM-DD形式), nextAction(次回やること), memo(要約メモ)
+メモ:
+${text}`;
+      const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(CFG.geminiApiKey)}`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ contents: [{ parts: [{ text: prompt }] }] })
+      });
+      const json = await res.json();
+      const raw = json?.candidates?.[0]?.content?.parts?.[0]?.text || "";
+      const match = raw.match(/\{[\s\S]*\}/);
+      if(match) extracted = JSON.parse(match[0]);
+    }
+
+    if(!extracted){
+      // APIキー未設定時のスマート・ルールベース抽出
+      extracted = fallbackExtract(text);
+    }
+
+    $("aiDlg").close();
+    openEditModal(null, extracted);
+    toast("メモから項目を抽出しました。内容を確認して「保存して反映」を押してください");
+  } catch(e) {
+    toast("AI解析中にエラーが発生しました: " + e.message);
+  } finally {
+    $("btnRunAi").disabled = false;
+    $("btnRunAi").textContent = "解析して入力画面へ反映";
+  }
+};
+
+function fallbackExtract(text){
+  const res = { state: CFG.states[0].key, owner: currentUser?.displayName || "", memo: text };
+  // 企業名抽出
+  const custHit = custs.find(c => text.includes(c.name));
+  if(custHit){
+    res.customerName = custHit.name;
+    res.customerId = custHit.id;
+  } else {
+    const mCust = text.match(/([^\s、。
+]+(?:株式会社|有限会社|合同会社)|(?:株式会社|有限会社|合同会社)[^\s、。
+]+)/);
+    if(mCust) res.customerName = mCust[1];
+  }
+  // 金額抽出 (例: 150万円, 500,000円)
+  const mMan = text.match(/([0-9,]+(?:\.[0-9]+)?)\s*万\s*円?/);
+  const mYen = text.match(/([0-9,]{4,})\s*円/);
+  if(mMan) res.amount = Math.round(parseFloat(mMan[1].replace(/,/g,"")) * 10000);
+  else if(mYen) res.amount = parseInt(mYen[1].replace(/,/g,""), 10);
+
+  // 日付抽出
+  const mDate = text.match(/(20\d{2}[-\/]\d{1,2}[-\/]\d{1,2})/);
+  if(mDate) res.nextDate = mDate[1].replace(/\//g, "-").replace(/-(\d)(?=-|$)/g, "-0$1");
+
+  // 案件名生成
+  const firstLine = text.split(/
+/)[0].slice(0, 28);
+  res.title = (res.customerName ? res.customerName + "様 " : "") + (firstLine || "新規ご提案案件");
+  if(text.includes("見積") || text.includes("交渉")) res.state = "st_nego";
+  else if(text.includes("提案") || text.includes("デモ")) res.state = "st_prop";
+  else if(text.includes("ヒアリング") || text.includes("課題")) res.state = "st_hear";
+  return res;
+}
+
+/* ===== 設定画面 (項目編集・アクセス制限・AI設定・JSON) ===== */
+let draftCfg = null, sTab = "access";
+const STABS = [
+  ["access", "🔐 アクセス権限・AI設定"],
+  ["deals",  "📋 案件の項目(列)"],
+  ["custs",  "🏢 顧客DBの項目(列)"],
+  ["states", "🚦 営業フェーズ"],
+  ["json",   "🛠 JSON直接編集"]
+];
+
+$("openSet").onclick = () => {
+  draftCfg = clone(CFG);
+  sTab = "access";
+  renderSettings();
+  $("setDlg").showModal();
+};
+
+function renderSettings(){
+  $("sTabs").innerHTML = STABS.map(([k,l]) => `<button type="button" aria-selected="${sTab===k}" data-t="${k}">${l}</button>`).join("");
+  document.querySelectorAll("#sTabs button").forEach(b => b.onclick = () => { sTab = b.dataset.t; renderSettings(); });
+
+  const b = $("sBody");
+  if(sTab === "access"){
+    const acc = draftCfg.access || { allowedDomains:[], allowedEmails:[], adminEmails:[] };
+    b.innerHTML = `<p class="note">ログインを許可するドメインや個別メールアドレスを設定します。スプレッドシートのように、ここで指定したメンバーだけが閲覧・編集できます。</p>
+    <div class="form">
+      <label>表のタイトル</label><input data-path="title" value="${esc(draftCfg.title)}">
+      <label>サブタイトル</label><input data-path="subtitle" value="${esc(draftCfg.subtitle)}">
+      <label>許可ドメイン (カンマ区切り)</label><input id="setDomains" value="${esc((acc.allowedDomains||[]).join(", "))}" placeholder="例: ys-lifes.com, partner.co.jp">
+      <label>個別許可メール (カンマ区切り)</label><textarea id="setEmails" placeholder="外部パートナーなど個別許可するGmailやメールアドレスをカンマ区切りで入力">${esc((acc.allowedEmails||[]).join(", "))}</textarea>
+      <label>管理者メール (設定変更可)</label><textarea id="setAdmins" placeholder="空欄の場合はログイン許可メンバー全員が設定変更できます">${esc((acc.adminEmails||[]).join(", "))}</textarea>
+      <label>放置アラート基準 (日)</label><input type="number" data-path="staleDays" value="${esc(draftCfg.staleDays||7)}">
+      <label>Gemini APIキー (任意)</label><input type="password" data-path="geminiApiKey" value="${esc(draftCfg.geminiApiKey||"")}" placeholder="AIzaSy... (設定すると議事録AI抽出が高度化します)">
+    </div>`;
+  } else if(sTab === "deals" || sTab === "custs"){
+    const arrKey = sTab === "deals" ? "dealFields" : "custFields";
+    const list = draftCfg[arrKey];
+    b.innerHTML = `<p class="note">スプレッドシートの列のように、項目の追加・並び替え・名称変更が自由にできます。</p>
+    <div class="wrap"><table class="st"><thead><tr><th>項目名</th><th>種類</th><th>一覧表示</th><th>絞り込み</th><th>必須</th><th>並び</th><th></th></tr></thead><tbody>
+      ${list.map((f, i) => `<tr>
+        <td><input data-arr="${arrKey}" data-i="${i}" data-k="label" value="${esc(f.label)}">${f.type==="select"?`<input style="margin-top:4px;font-size:11px" data-arr="${arrKey}" data-i="${i}" data-k="options" value="${esc((f.options||[]).join("、"))}" placeholder="選択肢を「、」区切り">`:""}</td>
+        <td><select data-arr="${arrKey}" data-i="${i}" data-k="type">${Object.entries(FIELD_TYPES).map(([k,l])=>`<option value="${k}" ${f.type===k?"selected":""}>${l}</option>`).join("")}</select></td>
+        <td><input type="checkbox" data-arr="${arrKey}" data-i="${i}" data-k="table" ${f.table?"checked":""}></td>
+        <td><input type="checkbox" data-arr="${arrKey}" data-i="${i}" data-k="filter" ${f.filter?"checked":""}></td>
+        <td><input type="checkbox" data-arr="${arrKey}" data-i="${i}" data-k="required" ${f.required?"checked":""}></td>
+        <td class="nw"><button type="button" class="mini" data-mv="${arrKey}:${i}:-1">↑</button> <button type="button" class="mini" data-mv="${arrKey}:${i}:1">↓</button></td>
+        <td>${f.key==="title"||f.key==="name"||f.type==="state"?"":`<button type="button" class="mini btn del" data-del="${arrKey}:${i}">削除</button>`}</td>
+      </tr>`).join("")}
+    </tbody></table></div>
+    <p style="margin-top:10px"><button type="button" class="btn" id="btnAddField">＋ 新しい列を追加</button></p>`;
+
+    $("btnAddField").onclick = () => {
+      list.push({ key: "f_" + Date.now().toString(36).slice(-4), label: "新規項目", type: "text", table: true });
+      renderSettings();
+    };
+  } else if(sTab === "states"){
+    b.innerHTML = `<p class="note">営業案件の進捗フェーズと受注確度（加重見込み計算に使用）を設定します。</p>
+    <div class="wrap"><table class="st"><thead><tr><th>フェーズ名</th><th>色</th><th>受注確度(%)</th><th>完了扱い</th><th>並び</th><th></th></tr></thead><tbody>
+      ${draftCfg.states.map((s, i) => `<tr>
+        <td><input data-arr="states" data-i="${i}" data-k="label" value="${esc(s.label)}"></td>
+        <td><input type="color" data-arr="states" data-i="${i}" data-k="color" value="${esc(s.color)}"></td>
+        <td style="width:90px"><input type="number" data-arr="states" data-i="${i}" data-k="prob" value="${esc(s.prob??50)}"></td>
+        <td><input type="checkbox" data-arr="states" data-i="${i}" data-k="done" ${s.done?"checked":""}></td>
+        <td class="nw"><button type="button" class="mini" data-mv="states:${i}:-1">↑</button> <button type="button" class="mini" data-mv="states:${i}:1">↓</button></td>
+        <td><button type="button" class="mini btn del" data-del="states:${i}">削除</button></td>
+      </tr>`).join("")}
+    </tbody></table></div>
+    <p style="margin-top:10px"><button type="button" class="btn" id="btnAddState">＋ フェーズを追加</button></p>`;
+    $("btnAddState").onclick = () => {
+      draftCfg.states.push({ key: "st_" + Date.now().toString(36).slice(-4), label: "新規フェーズ", color: "#2F80ED", done: false, prob: 50 });
+      renderSettings();
+    };
+  } else if(sTab === "json"){
+    b.innerHTML = `<p class="note">設定全体のJSONデータです。バックアップやAIでの一括カスタマイズに使えます。</p>
+    <textarea id="sJson">${esc(JSON.stringify(draftCfg, null, 2))}</textarea>`;
+  }
+
+  // Bind inputs inside settings
+  b.querySelectorAll("[data-path]").forEach(el => el.oninput = () => {
+    draftCfg[el.dataset.path] = el.type === "number" ? Number(el.value) : el.value;
+  });
+  b.querySelectorAll("[data-arr]").forEach(el => el.oninput = () => {
+    const item = draftCfg[el.dataset.arr][+el.dataset.i];
+    const k = el.dataset.k;
+    if(el.type === "checkbox") item[k] = el.checked;
+    else if(el.type === "number") item[k] = Number(el.value);
+    else if(k === "options") item[k] = el.value.split(/[、,]/).map(s=>s.trim()).filter(Boolean);
+    else item[k] = el.value;
+  });
+  b.querySelectorAll("[data-mv]").forEach(btn => btn.onclick = () => {
+    const [arr, idx, dir] = btn.dataset.mv.split(":");
+    const i = +idx, j = i + (+dir);
+    const list = draftCfg[arr];
+    if(j >= 0 && j < list.length){ [list[i], list[j]] = [list[j], list[i]]; renderSettings(); }
+  });
+  b.querySelectorAll("[data-del]").forEach(btn => btn.onclick = () => {
+    const [arr, idx] = btn.dataset.del.split(":");
+    draftCfg[arr].splice(+idx, 1);
+    renderSettings();
+  });
+}
+
+$("sSave").onclick = async () => {
+  if(sTab === "access"){
+    draftCfg.access = {
+      allowedDomains: $("setDomains").value.split(/[,、\s]+/).map(s=>s.trim()).filter(Boolean),
+      allowedEmails: $("setEmails").value.split(/[,、\s]+/).map(s=>s.trim()).filter(Boolean),
+      adminEmails: $("setAdmins").value.split(/[,、\s]+/).map(s=>s.trim()).filter(Boolean)
+    };
+  } else if(sTab === "json"){
+    try { draftCfg = JSON.parse($("sJson").value); }
+    catch(e) { toast("JSONの書式エラー: " + e.message); return; }
+  }
+
+  const now = new Date().toISOString();
+  try {
+    if(cfgFromDb) await db.doc("config_history/" + now.replace(/[:.]/g, "-")).set({ at: now, config: CFG });
+    await db.doc("config/main").set({ ...draftCfg, _at: now });
+    $("setDlg").close();
+    toast("設定を保存しました。全メンバーの画面に即座に反映されます");
+  } catch(e) {
+    toast("保存エラー: " + e.message);
+  }
+};
+
+$("sUndo").onclick = async () => {
+  const snap = await db.collection("config_history").orderBy("at", "desc").limit(1).get();
+  if(snap.empty){ toast("復元できる過去の設定がありません"); return; }
+  draftCfg = snap.docs[0].data().config;
+  renderSettings();
+  toast("1つ前の設定を読み込みました。「設定を保存して全員に反映」で確定します");
+};
+
+/* ===== ナビゲーション・フィルタ操作 ===== */
+$("tabDeals").onclick = () => {
+  activeTab = "deals"; sortKey = "__default"; quickFilter = "";
+  $("tabDeals").setAttribute("aria-pressed", "true");
+  $("tabCusts").setAttribute("aria-pressed", "false");
+  rebuildUI();
+};
+$("tabCusts").onclick = () => {
+  activeTab = "custs"; sortKey = "__default"; quickFilter = "";
+  $("tabDeals").setAttribute("aria-pressed", "false");
+  $("tabCusts").setAttribute("aria-pressed", "true");
+  rebuildUI();
+};
+$("vTable").onclick = () => {
+  viewMode = "table";
+  $("vTable").setAttribute("aria-pressed", "true");
+  $("vKanban").setAttribute("aria-pressed", "false");
+  renderAll();
+};
+$("vKanban").onclick = () => {
+  viewMode = "kanban";
+  $("vTable").setAttribute("aria-pressed", "false");
+  $("vKanban").setAttribute("aria-pressed", "true");
+  renderAll();
+};
+$("btnAdd").onclick = () => openEditModal(null);
+$("chartGroup").onchange = renderDashboard;
+$("chartMetric").onchange = renderDashboard;
+$("fText").oninput = renderAll;
+$("btnReset").onclick = () => {
+  document.querySelectorAll("#filters select").forEach(s => s.value = "");
+  $("fText").value = ""; quickFilter = "";
+  renderAll();
+};
+</script>
+</body>
+</html>
