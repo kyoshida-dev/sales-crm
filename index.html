@@ -52,7 +52,7 @@ header .sub{color:var(--head-sub);font-size:11px}
 .gbtn{display:inline-flex;align-items:center;justify-content:center;gap:10px;width:100%;padding:12px;border-radius:8px;border:1px solid var(--line);background:#FFFFFF;color:#1A1A2E;font-weight:700;cursor:pointer;font-size:14px;box-shadow:0 2px 6px rgba(0,0,0,.08)}
 .gbtn:hover{background:#F8F9FA}
 .gbtn:disabled{opacity:.6;cursor:wait}
-.auth-err{color:var(--danger);background:var(--danger-bg);padding:10px;border-radius:8px;margin-top:16px;font-size:12px;text-align:left;line-height:1.5}
+.auth-err{color:var(--danger);background:var(--danger-bg);padding:10px;border-radius:8px;margin-top:16px;font-size:12px;text-align:left;line-height:1.5;word-break:break-word}
 
 /* Main & Dashboard */
 main{padding-block:16px 36px;display:grid;gap:14px}
@@ -426,8 +426,8 @@ const FIELD_TYPES = {
 const clone = o => JSON.parse(JSON.stringify(o));
 let CFG = clone(DEFAULT_CONFIG), cfgFromDb = false;
 let currentUser = null, canWrite = false, canAdmin = false;
-let activeTab = "deals"; // "deals" | "custs"
-let viewMode = "table";  // "table" | "kanban"
+let activeTab = "deals";
+let viewMode = "table";
 let deals = [], custs = [], OPTS = {};
 let sortKey = "__default", sortDir = 1, quickFilter = "";
 let editingId = null, chatUnsub = null;
@@ -468,7 +468,7 @@ function getStaleInfo(deal){
   return reasons.length ? reasons.join("・") : null;
 }
 
-/* ===== 認証 & アクセス制限チェック (スマホ/iOS対応リダイレクト＋ポップアップ両対応) ===== */
+/* ===== 認証 & アクセス制限チェック ===== */
 function checkAccess(user){
   const email = (user.email || "").toLowerCase();
   const domain = email.split("@")[1] || "";
@@ -485,10 +485,9 @@ function checkAccess(user){
   return { allowed: isAllowed, admin: isAdmin };
 }
 
-// リダイレクト復帰時のエラー捕捉
 auth.getRedirectResult().catch(e => {
   if(e && e.code){
-    $("authErr").textContent = "ログイン画面からの復帰エラー (" + e.code + "): " + (e.message || "");
+    $("authErr").innerHTML = `<b>ログイン画面からの復帰エラー</b> (${esc(e.code)})<br>${esc(e.message || "")}`;
     $("authErr").hidden = false;
   }
 });
@@ -503,13 +502,11 @@ $("btnLogin").onclick = async () => {
   const isMobile = /iPhone|iPad|iPod|Android/i.test(navigator.userAgent);
   try {
     if(isMobile){
-      // スマホ(iOS/Android)ではポップアップブロックを避けるためリダイレクト認証を使用
       await auth.signInWithRedirect(provider);
     } else {
       await auth.signInWithPopup(provider);
     }
   } catch(e) {
-    // ポップアップがブロックされた場合もリダイレクトへ自動フォールバック
     if(e.code === "auth/popup-blocked" || e.code === "auth/cancelled-popup-request"){
       try {
         await auth.signInWithRedirect(provider);
@@ -828,7 +825,7 @@ function renderCell(f, item, staleBadge){
   return `<td>${esc(v)}</td>`;
 }
 
-/* ===== カンバンボード表示 (ドラッグ＆ドロップ対応) ===== */
+/* ===== カンバンボード表示 ===== */
 function renderKanban(){
   const list = getFilteredList();
   $("count").textContent = `${list.length} / ${deals.length} 件表示`;
@@ -1167,9 +1164,7 @@ function fallbackExtract(text){
     res.customerName = custHit.name;
     res.customerId = custHit.id;
   } else {
-    const mCust = text.match(/([^\s、。
-]+(?:株式会社|有限会社|合同会社)|(?:株式会社|有限会社|合同会社)[^\s、。
-]+)/);
+    const mCust = text.match(/([^\s、。\r\n]+(?:株式会社|有限会社|合同会社)|(?:株式会社|有限会社|合同会社)[^\s、。\r\n]+)/);
     if(mCust) res.customerName = mCust[1];
   }
   const mMan = text.match(/([0-9,]+(?:\.[0-9]+)?)\s*万\s*円?/);
@@ -1180,8 +1175,7 @@ function fallbackExtract(text){
   const mDate = text.match(/(20\d{2}[-\/]\d{1,2}[-\/]\d{1,2})/);
   if(mDate) res.nextDate = mDate[1].replace(/\//g, "-").replace(/-(\d)(?=-|$)/g, "-0$1");
 
-  const firstLine = text.split(/
-/)[0].slice(0, 28);
+  const firstLine = text.split(/\r?\n/)[0].slice(0, 28);
   res.title = (res.customerName ? res.customerName + "様 " : "") + (firstLine || "新規ご提案案件");
   if(text.includes("見積") || text.includes("交渉")) res.state = "st_nego";
   else if(text.includes("提案") || text.includes("デモ")) res.state = "st_prop";
@@ -1189,7 +1183,7 @@ function fallbackExtract(text){
   return res;
 }
 
-/* ===== 設定画面 (項目編集・アクセス制限・AI設定・JSON) ===== */
+/* ===== 設定画面 ===== */
 let draftCfg = null, sTab = "access";
 const STABS = [
   ["access", "🔐 アクセス権限・AI設定"],
