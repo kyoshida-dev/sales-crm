@@ -104,6 +104,8 @@
   .btn-primary:hover { background: var(--primary-hover); }
   .btn-ai { background: linear-gradient(135deg, #2563eb, #7c3aed); color: #fff; border: none; }
   .btn-danger { background: var(--red-soft); color: var(--red); border-color: #fecaca; }
+  .btn-export { background: var(--green-soft); color: var(--green); border-color: #bbf7d0; }
+  .btn-export:hover { background: #dcfce7; }
   .btn-sm { padding: 5px 9px; font-size: 12px; border-radius: 7px; }
   .btn-xs { padding: 2px 7px; font-size: 11px; border-radius: 6px; }
 
@@ -233,6 +235,14 @@
   .donut-legend-item { display: flex; align-items: center; gap: 7px; font-size: 12.5px; padding: 4px 8px; border-radius: 7px; cursor: pointer; }
   .donut-legend-item:hover { background: var(--primary-soft); }
   .dot-swatch { width: 11px; height: 11px; border-radius: 3px; flex-shrink: 0; }
+
+  /* Backup / Export Box in Settings */
+  .backup-card {
+    background: var(--surface-2); border: 1px solid var(--border); border-radius: 12px;
+    padding: 14px; margin-bottom: 12px;
+  }
+  .backup-card h4 { margin: 0 0 6px; font-size: 14px; }
+  .backup-card p { margin: 0 0 10px; font-size: 12.5px; color: var(--text-muted); }
 
   /* Modal (Resizable & Persisted per User) */
   .modal-backdrop {
@@ -497,6 +507,8 @@
         <option value="risk">🔴 要フォロー・警告のみ</option>
         <option value="unscheduled">⚠️ 次回予定なし</option>
       </select>
+      <button type="button" class="btn btn-export btn-sm" id="btnExportDealsCsv" title="現在絞り込まれている案件一覧をExcel対応CSVで出力">📥 絞り込みCSV出力</button>
+      <button type="button" class="btn btn-export btn-sm" id="btnExportCustomersCsv" style="display:none;" title="現在絞り込まれている顧客DBをExcel対応CSVで出力">📥 絞り込み顧客CSV出力</button>
     </div>
   </div>
 
@@ -825,15 +837,16 @@
 <div class="modal-backdrop" id="settingsModal">
   <div class="modal">
     <div class="modal-header">
-      <h2>⚙ 管理者設定・アクセス権限・項目カスタマイズ</h2>
+      <h2>⚙ 管理者設定・アクセス権限・データ出力</h2>
       <button class="btn btn-sm" id="btnCloseSettings">✕</button>
     </div>
     <div class="modal-body">
       <div class="tabs" style="margin-bottom:14px;">
         <button class="tab active" data-stab="access">🔐 3段階権限・アカウント数</button>
         <button class="tab" data-stab="columns">📋 案件一覧の項目設定</button>
-        <button class="tab" data-stab="features">🎛 機能・BANTCH・グラフ設定</button>
+        <button class="tab" data-stab="features">🎛 機能・BANTCH・グラフ</button>
         <button class="tab" data-stab="stages">📊 フェーズ設定</button>
+        <button class="tab" data-stab="backup">📦 バックアップ・移行出力</button>
       </div>
 
       <!-- Tab 1: 3-Tier Access & Account Counter -->
@@ -934,6 +947,23 @@
       <div id="stabStages" style="display:none;">
         <div id="stagesEditor"></div>
         <button type="button" class="btn btn-sm" id="btnAddStage" style="margin-top:8px;">＋ フェーズを追加</button>
+      </div>
+
+      <!-- Tab 5: Full Backup & Migration Export -->
+      <div id="stabBackup" style="display:none;">
+        <div class="backup-card">
+          <h4>📦 全データ一括バックアップ（完全移行・停止用 JSON）</h4>
+          <p>登録されているすべての「案件データ」「顧客DB」「チャット履歴」「アクション一覧」「権限・フェーズ設定」を1つのJSONファイルにまとめてダウンロードします。システム停止前の保管や他ツール移行に最適です。</p>
+          <button type="button" class="btn btn-primary" id="btnExportFullJson">⬇ 全データ一括バックアップ（JSON）をダウンロード</button>
+        </div>
+        <div class="backup-card">
+          <h4>📊 全件CSV一括出力（Excel・スプレッドシート用）</h4>
+          <p>絞り込み条件に関係なく、現在データベースにある全案件・全顧客をそれぞれExcel対応CSV（BOM付UTF-8）でダウンロードします。</p>
+          <div style="display:flex; gap:10px; flex-wrap:wrap;">
+            <button type="button" class="btn btn-export" id="btnExportAllDealsCsv">📥 全案件データをCSV出力</button>
+            <button type="button" class="btn btn-export" id="btnExportAllCustomersCsv">📥 全顧客DBをCSV出力</button>
+          </div>
+        </div>
       </div>
     </div>
     <div class="modal-footer">
@@ -1064,7 +1094,133 @@ function escHtml(str) {
   return String(str || "").replace(/[&<>"']/g, s => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[s]));
 }
 
-/* ================= 3. App State & Defaults ================= */
+/* ================= 3. CSV & JSON Export Helpers ================= */
+function triggerFileDownload(filename, content, mimeType) {
+  const blob = new Blob([content], { type: mimeType });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = filename;
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
+function csvEscape(val) {
+  const s = String(val ?? "").replace(/\r?\n/g, " ");
+  if (/[",\n]/.test(s)) return `"${s.replace(/"/g, '""')}"`;
+  return s;
+}
+
+function exportDealsToCsv(targetDeals, filePrefix = "deals_filtered") {
+  if (!targetDeals || targetDeals.length === 0) {
+    showToast("出力対象の案件データがありません");
+    return;
+  }
+  const stages = settings.stages || DEFAULT_STAGES;
+  const headers = [
+    "案件No", "顧客名", "案件名", "フェーズ", "見込み金額(円)", "実質確度(%)",
+    "B(予算)", "A(決裁権)", "N(必要性)", "T(導入時期)", "C(競合)", "H(体制)",
+    "営業担当者", "次回アクション日", "次回アクション概要", "残アクション一覧",
+    "商談メモ", "提案書URL", "状態アラート", "登録日", "最終更新日"
+  ];
+
+  const rows = targetDeals.map(d => {
+    const cust = getCustomerById(d.customerId);
+    const custName = cust ? cust.name : (d.companyName || "");
+    const st = stages.find(s => s.id === d.stage) || stages[0];
+    const prob = calcEffectiveProb(d);
+    const b = detectBantchStatus(d);
+    const risk = getDealRisk(d);
+    const openActs = getAllDealActions(d)
+      .filter(t => !t.done)
+      .map(t => `${t.text}${t.date ? `(${fmtShortDate(t.date)})` : ""}`)
+      .join(" / ");
+    const bLabel = (v) => v >= 1 ? "確認済" : v === 0.5 ? "懸念あり" : "未確認";
+
+    return [
+      d.dealNo || "",
+      custName,
+      d.title || "",
+      st.name,
+      Number(d.amount) || 0,
+      prob,
+      bLabel(b.B), bLabel(b.A), bLabel(b.N), bLabel(b.T), bLabel(b.C), bLabel(b.H),
+      d.owner || "",
+      d.nextDate || "",
+      d.nextAction || "",
+      openActs,
+      d.notes || "",
+      d.url || "",
+      risk.label,
+      d.createdAt || "",
+      d.updatedAt || ""
+    ].map(csvEscape).join(",");
+  });
+
+  const csvBody = "\uFEFF" + [headers.join(","), ...rows].join("\r\n");
+  const filename = `${filePrefix}_${jstTodayStr().replace(/-/g, "")}.csv`;
+  triggerFileDownload(filename, csvBody, "text/csv;charset=utf-8;");
+  showToast(`${targetDeals.length}件の案件をCSV出力しました`);
+}
+
+function exportCustomersToCsv(targetCustomers, filePrefix = "customers_filtered") {
+  if (!targetCustomers || targetCustomers.length === 0) {
+    showToast("出力対象の顧客データがありません");
+    return;
+  }
+  const headers = [
+    "顧客ID", "顧客ランク", "顧客名", "先方担当者・役職", "連絡先", "業界",
+    "最終コンタクト日", "未接触日数", "関連案件数", "提案(紹介)履歴", "主要課題",
+    "推奨アプローチ分析", "アラート設定"
+  ];
+
+  const rows = targetCustomers.map(c => {
+    const info = analyzeCustomerApproach(c);
+    const alertLabel = c.alertMode === "off" ? "OFF" : c.alertMode === "custom" ? `個別(${c.alertDays}日)` : `全体設定(${settings.alertDays}日)`;
+    return [
+      c.custNo || "",
+      c.rank || "B",
+      c.name || "",
+      c.contactPerson || "",
+      c.contactInfo || "",
+      c.industry || "",
+      info.lastContact || "",
+      info.lastContact ? info.idleDays : "未接触",
+      info.relatedDeals.length,
+      info.mergedProposals || "",
+      info.pain || "",
+      info.recommendation || "",
+      alertLabel
+    ].map(csvEscape).join(",");
+  });
+
+  const csvBody = "\uFEFF" + [headers.join(","), ...rows].join("\r\n");
+  const filename = `${filePrefix}_${jstTodayStr().replace(/-/g, "")}.csv`;
+  triggerFileDownload(filename, csvBody, "text/csv;charset=utf-8;");
+  showToast(`${targetCustomers.length}社の顧客データをCSV出力しました`);
+}
+
+function exportFullBackupJson() {
+  const backupObj = {
+    exportedAt: new Date().toISOString(),
+    exportedBy: currentUser?.email || "",
+    summary: {
+      dealsCount: deals.length,
+      customersCount: customers.length
+    },
+    settings,
+    customers,
+    deals
+  };
+  const jsonStr = JSON.stringify(backupObj, null, 2);
+  const filename = `sales_crm_full_backup_${jstTodayStr().replace(/-/g, "")}.json`;
+  triggerFileDownload(filename, jsonStr, "application/json;charset=utf-8;");
+  showToast(`全データ（案件${deals.length}件・顧客${customers.length}社）をJSON出力しました`);
+}
+
+/* ================= 4. App State & Defaults ================= */
 const BANTCH_KEYS = [
   { key: "B", label: "予算", ask: "概算予算枠と今期予算の有無を確認する" },
   { key: "A", label: "決裁権", ask: "最終決裁者と社内稟議の承認ルートを確認する" },
@@ -1123,15 +1279,15 @@ let editingDealId = null;
 let editingCustId = null;
 let editingTaskIdx = null;
 let tempActionTasks = [];
-let tempBantchManual = {}; // { B: 1 | 0.5 | 0 | undefined }
+let tempBantchManual = {};
 let tempCustWeights = { B: 1, A: 1, N: 1, T: 1, C: 1, H: 1 };
-let custFilterMode = "all"; // "all" | "active7" | "warn14" | "dormant30"
-let drillFilter = null; // { type: "owner" | "bantch" | "stage", value: string, label: string }
+let custFilterMode = "all";
+let drillFilter = null;
 
 function canEdit() { return userRole === "admin" || userRole === "member"; }
 function isAdmin() { return userRole === "admin"; }
 
-/* ================= 4. Per-User Modal Size Persistence ================= */
+/* ================= 5. Per-User Modal Size Persistence ================= */
 function getUserResizeKey() {
   const mail = (currentUser?.email || "guest").toLowerCase();
   return `sales_crm_modal_size_${mail}`;
@@ -1191,7 +1347,7 @@ document.getElementById("btnResetDealSize").onclick = () => {
   showToast("画面サイズを初期状態に戻しました");
 };
 
-/* ================= 5. BANTCH Hybrid Engine (Auto + Manual Override) ================= */
+/* ================= 6. BANTCH Hybrid Engine (Auto + Manual Override) ================= */
 function getCustomerById(cid) {
   return customers.find(c => c.id === cid) || null;
 }
@@ -1357,7 +1513,7 @@ function analyzeCustomerApproach(cust) {
   return { lastContact, idleDays, mergedProposals, pain, recommendation, relatedDeals };
 }
 
-/* ================= 6. Concise Action Decomposition Engine ================= */
+/* ================= 7. Concise Action Decomposition Engine ================= */
 function isPastCompletedSentence(line) {
   if (/(打ち合わせ(を)?(実施|行っ|し)た|ミーティング(を)?(実施|し)た|商談(を)?(実施|し)た|訪問した|来社された)/.test(line)) {
     if (!/(次回|来週|来月|予定|調整|する|行う)/.test(line)) return true;
@@ -1369,7 +1525,6 @@ function isPastCompletedSentence(line) {
 }
 
 function splitAndCompactTaskPhrase(rawClause) {
-  // Remove leading prefixes and date/company modifiers to produce crisp noun/verb items
   let s = rawClause
     .replace(/^(次回アクション(として)?|ネクストアクション(として)?|今後の予定(として)?|次回は|次は|タスクとして|・|-|\*|\d+[\.．\)])[：:、\s]*/g, "")
     .replace(/^(今週|来週|再来週|明日|明後日|今月末|\d+月\d+日|\d+\/\d+)の?([日月火水木金土]曜(日)?)?(まで)?に?\s*/g, "")
@@ -1377,8 +1532,6 @@ function splitAndCompactTaskPhrase(rawClause) {
     .replace(/^(修正した|最新の|新しい|概算の|正式な)\s*/g, "")
     .trim();
 
-  // Split compound actions joined by "と" or "および" when both sides look like nouns/actions
-  // e.g. "実画面での操作説明と項目修正を行う" -> ["実画面での操作説明", "項目修正"]
   const body = s
     .replace(/(を行う|を実施する|をする|を作成する|を送付する|を提出する|を確認する|を依頼する|を提示する|を紹介する)$/g, "")
     .trim();
@@ -1527,7 +1680,7 @@ async function extractMinutesWithAI(raw) {
   }
 }
 
-/* ================= 7. Firebase Init & 3-Tier Auth ================= */
+/* ================= 8. Firebase Init & 3-Tier Auth ================= */
 app = initializeApp(fbConfig);
 auth = getAuth(app);
 db = getFirestore(app);
@@ -1644,7 +1797,7 @@ async function initUserAndListeners(user) {
   });
 }
 
-/* ================= 8. View Switching & Drilldown Navigation ================= */
+/* ================= 9. View Switching & Drilldown Navigation ================= */
 function switchView(viewName) {
   currentView = viewName;
   document.querySelectorAll(".tab[data-view]").forEach(t => {
@@ -1654,11 +1807,14 @@ function switchView(viewName) {
   document.getElementById("viewCustomers").style.display = viewName === "customers" ? "block" : "none";
   document.getElementById("viewAnalytics").style.display = viewName === "analytics" ? "block" : "none";
 
-  // Switch top dashboard KPIs between Sales KPIs and Customer DB KPIs
   document.getElementById("salesKpiGrid").style.display = viewName === "customers" ? "none" : "grid";
   document.getElementById("customerKpiGrid").style.display = viewName === "customers" ? "grid" : "none";
   document.getElementById("stageFilter").style.display = viewName === "list" ? "" : "none";
   document.getElementById("riskFilter").style.display = viewName === "list" ? "" : "none";
+
+  // Toggle context-sensitive CSV export button
+  document.getElementById("btnExportDealsCsv").style.display = viewName === "list" ? "inline-flex" : "none";
+  document.getElementById("btnExportCustomersCsv").style.display = viewName === "customers" ? "inline-flex" : "none";
 }
 
 function jumpToDealsWithFilter(filterObj) {
@@ -1680,7 +1836,7 @@ function renderDrillPill() {
   }
 }
 
-/* ================= 9. Rendering Engine ================= */
+/* ================= 10. Rendering Engine ================= */
 function renderAll() {
   renderDrillPill();
   populateStageFilter();
@@ -1789,6 +1945,22 @@ function getFilteredDeals() {
     }
     return true;
   }).sort((a, b) => (b.updatedAt || "").localeCompare(a.updatedAt || ""));
+}
+
+function getFilteredCustomers() {
+  const q = document.getElementById("searchInput").value.trim().toLowerCase();
+  return customers.filter(c => {
+    const info = analyzeCustomerApproach(c);
+    if (custFilterMode === "active7" && !(info.lastContact && info.idleDays <= 7)) return false;
+    if (custFilterMode === "warn14" && !(info.lastContact && info.idleDays >= 14 && info.idleDays < 30)) return false;
+    if (custFilterMode === "dormant30" && !(!info.lastContact || info.idleDays >= 30)) return false;
+    if (drillFilter && drillFilter.type === "rank" && (c.rank || "B") !== drillFilter.value) return false;
+    if (q) {
+      const hay = `${c.custNo || ""} ${c.name || ""} ${c.contactPerson || ""} ${c.contactInfo || ""} ${c.proposals || ""} ${c.painPoints || ""}`.toLowerCase();
+      if (!hay.includes(q)) return false;
+    }
+    return true;
+  });
 }
 
 function renderSalesKPIs() {
@@ -1918,22 +2090,7 @@ function renderDealsTable() {
 
 function renderCustomersTable() {
   const tbody = document.getElementById("customerTableBody");
-  const q = document.getElementById("searchInput").value.trim().toLowerCase();
-
-  const list = customers.filter(c => {
-    const info = analyzeCustomerApproach(c);
-    if (custFilterMode === "active7" && !(info.lastContact && info.idleDays <= 7)) return false;
-    if (custFilterMode === "warn14" && !(info.lastContact && info.idleDays >= 14 && info.idleDays < 30)) return false;
-    if (custFilterMode === "dormant30" && !(!info.lastContact || info.idleDays >= 30)) return false;
-
-    if (drillFilter && drillFilter.type === "rank" && (c.rank || "B") !== drillFilter.value) return false;
-
-    if (q) {
-      const hay = `${c.custNo || ""} ${c.name || ""} ${c.contactPerson || ""} ${c.contactInfo || ""} ${c.proposals || ""} ${c.painPoints || ""}`.toLowerCase();
-      if (!hay.includes(q)) return false;
-    }
-    return true;
-  });
+  const list = getFilteredCustomers();
 
   if (list.length === 0) {
     tbody.innerHTML = `<tr><td colspan="5" style="text-align:center; padding:24px; color:var(--text-muted);">該当する顧客がありません。</td></tr>`;
@@ -1974,7 +2131,7 @@ function renderCustomersTable() {
   });
 }
 
-/* ================= 10. Rich Analytics (Gauge, Donut, Line, Bar + Jump) ================= */
+/* ================= 11. Rich Analytics (Gauge, Donut, Line, Bar + Jump) ================= */
 function renderAnalytics() {
   const container = document.getElementById("analyticsContainer");
   const charts = settings.charts || DEFAULT_SETTINGS.charts;
@@ -1984,7 +2141,6 @@ function renderAnalytics() {
 
   let html = "";
 
-  // 1. Speedometer / Gauge Chart (Target Attainment)
   if (charts.gauge) {
     let wonSum = 0, weightedSum = 0;
     for (const d of deals) {
@@ -2021,7 +2177,6 @@ function renderAnalytics() {
     </div>`;
   }
 
-  // 2. Donut / Pie Chart (Stage Share with Click Jump)
   if (charts.donut) {
     const palette = ["#2563eb", "#7c3aed", "#0891b2", "#d97706", "#16a34a", "#94a3b8"];
     const totalDeals = Math.max(1, deals.length);
@@ -2060,7 +2215,6 @@ function renderAnalytics() {
     </div>`;
   }
 
-  // 3. Line Chart (Monthly Forecast Trend)
   if (charts.line) {
     const buckets = {};
     for (const d of deals) {
@@ -2097,7 +2251,6 @@ function renderAnalytics() {
     </div>`;
   }
 
-  // 4. Bar Chart: Funnel (Clickable)
   if (charts.funnel) {
     const maxCnt = Math.max(1, ...stages.map(s => deals.filter(d => d.stage === s.id).length));
     html += `<div class="chart-card">
@@ -2115,7 +2268,6 @@ function renderAnalytics() {
     </div>`;
   }
 
-  // 5. Bar Chart: BANTCH Correlation (Clickable)
   if (charts.bantch) {
     html += `<div class="chart-card">
       <h3>🎯 BANTCH要素別の充足率（クリックで該当案件抽出）</h3>
@@ -2131,7 +2283,6 @@ function renderAnalytics() {
     </div>`;
   }
 
-  // 6. Bar Chart: Owner Pipeline (Clickable)
   if (charts.owner) {
     const owners = {};
     for (const d of deals) {
@@ -2157,7 +2308,6 @@ function renderAnalytics() {
 
   container.innerHTML = html || `<div class="chart-card">表示するグラフが設定でOFFになっています。</div>`;
 
-  // Bind Drilldown Jump Events on Charts
   container.querySelectorAll("[data-jump='all']").forEach(el => {
     el.onclick = () => {
       drillFilter = null;
@@ -2189,7 +2339,7 @@ function renderAnalytics() {
   });
 }
 
-/* ================= 11. Deal Modal, Interactive BANTCH & Enhanced Briefing ================= */
+/* ================= 12. Deal Modal, Interactive BANTCH & Enhanced Briefing ================= */
 function populateCustomerSelect(selectedId = "") {
   const sel = document.getElementById("fCustomer");
   sel.innerHTML = `<option value="">-- 顧客を選択 --</option>` +
@@ -2478,7 +2628,7 @@ async function saveDeal() {
   }
 }
 
-/* ================= 12. Customer DB Non-Scroll 3-Col Modal ================= */
+/* ================= 13. Customer DB Non-Scroll 3-Col Modal ================= */
 function renderCustWeightChips() {
   const wrap = document.getElementById("custWeightChips");
   wrap.innerHTML = BANTCH_KEYS.map(b => {
@@ -2579,7 +2729,7 @@ async function saveCustomer() {
   showToast(`顧客「${name}」を保存しました`);
 }
 
-/* ================= 13. Admin Settings Modal (Accounts, Columns, Charts) ================= */
+/* ================= 14. Admin Settings Modal (Accounts, Columns, Charts, Backup) ================= */
 function renderAccountSummary() {
   const splitCsv = (v) => v.split(",").map(s => s.trim().toLowerCase()).filter(Boolean);
   const admins = new Set(splitCsv(document.getElementById("sAdminEmails").value));
@@ -2652,10 +2802,10 @@ function openSettingsModal(initialTab = "access") {
   document.querySelectorAll(".tab[data-stab]").forEach(t => {
     t.classList.toggle("active", t.dataset.stab === initialTab);
   });
-  document.getElementById("stabAccess").style.display = initialTab === "access" ? "block" : "none";
-  document.getElementById("stabColumns").style.display = initialTab === "columns" ? "block" : "none";
-  document.getElementById("stabFeatures").style.display = initialTab === "features" ? "block" : "none";
-  document.getElementById("stabStages").style.display = initialTab === "stages" ? "block" : "none";
+  ["access", "columns", "features", "stages", "backup"].forEach(k => {
+    const elId = "stab" + k.charAt(0).toUpperCase() + k.slice(1);
+    document.getElementById(elId).style.display = initialTab === k ? "block" : "none";
+  });
 
   document.getElementById("settingsModal").classList.add("open");
 }
@@ -2725,7 +2875,7 @@ async function saveAdminSettings() {
   showToast("設定を保存し、全メンバーの画面に反映しました");
 }
 
-/* ================= 14. Event Bindings ================= */
+/* ================= 15. Event Bindings ================= */
 document.querySelectorAll(".tab[data-view]").forEach(tab => {
   tab.onclick = () => {
     switchView(tab.dataset.view);
@@ -2738,12 +2888,19 @@ document.querySelectorAll(".tab[data-stab]").forEach(tab => {
     document.querySelectorAll(".tab[data-stab]").forEach(t => t.classList.remove("active"));
     tab.classList.add("active");
     const v = tab.dataset.stab;
-    document.getElementById("stabAccess").style.display = v === "access" ? "block" : "none";
-    document.getElementById("stabColumns").style.display = v === "columns" ? "block" : "none";
-    document.getElementById("stabFeatures").style.display = v === "features" ? "block" : "none";
-    document.getElementById("stabStages").style.display = v === "stages" ? "block" : "none";
+    ["access", "columns", "features", "stages", "backup"].forEach(k => {
+      const elId = "stab" + k.charAt(0).toUpperCase() + k.slice(1);
+      document.getElementById(elId).style.display = v === k ? "block" : "none";
+    });
   };
 });
+
+// CSV & JSON Export Bindings
+document.getElementById("btnExportDealsCsv").onclick = () => exportDealsToCsv(getFilteredDeals(), "deals_filtered");
+document.getElementById("btnExportCustomersCsv").onclick = () => exportCustomersToCsv(getFilteredCustomers(), "customers_filtered");
+document.getElementById("btnExportAllDealsCsv").onclick = () => exportDealsToCsv(deals, "deals_all");
+document.getElementById("btnExportAllCustomersCsv").onclick = () => exportCustomersToCsv(customers, "customers_all");
+document.getElementById("btnExportFullJson").onclick = exportFullBackupJson;
 
 // Customer DB Dashboard Cards Filter
 document.querySelectorAll("#customerKpiGrid .kpi-card").forEach(card => {
