@@ -71,7 +71,26 @@
     background: var(--primary-soft); color: var(--primary);
   }
   .role-badge.admin { background: #fef3c7; color: #92400e; }
-  .header-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .role-badge.viewer { background: #f1f5f9; color: #475569; }
+  .header-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; position: relative; }
+
+  /* Notification Dropdown */
+  .notif-wrap { position: relative; }
+  .notif-badge {
+    position: absolute; top: -4px; right: -4px;
+    background: var(--red); color: #fff; font-size: 10px; font-weight: 800;
+    padding: 1px 5px; border-radius: 999px; display: none;
+  }
+  .notif-popover {
+    position: absolute; top: calc(100% + 8px); right: 0; width: 320px; max-width: 90vw;
+    background: var(--surface); border: 1px solid var(--border); border-radius: 12px;
+    box-shadow: var(--shadow-lg); z-index: 300; display: none; overflow: hidden;
+  }
+  .notif-popover.open { display: block; }
+  .notif-head { padding: 10px 12px; background: var(--surface-2); font-size: 12.5px; font-weight: 700; display: flex; justify-content: space-between; align-items: center; }
+  .notif-list { max-height: 300px; overflow-y: auto; }
+  .notif-item { padding: 10px 12px; border-bottom: 1px solid var(--border); cursor: pointer; font-size: 12.5px; }
+  .notif-item:hover { background: var(--primary-soft); }
 
   /* Buttons */
   .btn {
@@ -85,9 +104,10 @@
   .btn-ai { background: linear-gradient(135deg, #2563eb, #7c3aed); color: #fff; border: none; }
   .btn-danger { background: var(--red-soft); color: var(--red); border-color: #fecaca; }
   .btn-sm { padding: 5px 9px; font-size: 12px; border-radius: 7px; }
+  .btn-xs { padding: 2px 7px; font-size: 11px; border-radius: 6px; }
 
   /* Container */
-  .container { max-width: 1320px; margin: 0 auto; padding: 14px 16px; }
+  .container { max-width: 1360px; margin: 0 auto; padding: 14px 16px; }
 
   /* Alert Banner */
   .alert-banner {
@@ -124,7 +144,7 @@
   .tab.active { background: var(--surface); color: var(--primary); box-shadow: var(--shadow); }
   .filters { display: flex; gap: 8px; flex-wrap: wrap; flex: 1; justify-content: flex-end; }
   .input, select, textarea {
-    border: 1px solid var(--border); border-radius: 8px; padding: 8px 10px;
+    border: 1px solid var(--border); border-radius: 8px; padding: 7px 10px;
     font-size: 13px; background: var(--surface); color: var(--text); font-family: inherit;
   }
   .input:focus, select:focus, textarea:focus { outline: 2px solid #93c5fd; border-color: var(--primary); }
@@ -165,7 +185,6 @@
     background: var(--surface-2); color: #94a3b8; border: 1px solid var(--border);
   }
   .bp.ok { background: var(--green-soft); color: var(--green); border-color: #bbf7d0; }
-  .bp.warn { background: var(--amber-soft); color: var(--amber); border-color: #fde68a; }
 
   /* Kanban */
   .kanban {
@@ -196,7 +215,7 @@
   .bar-track { height: 10px; background: var(--surface-2); border-radius: 999px; overflow: hidden; }
   .bar-fill { height: 100%; background: var(--primary); border-radius: 999px; transition: width 0.3s; }
 
-  /* Modal (Mobile 100dvh fixed footer safe) */
+  /* Modal (PC Wide No-Scroll + Mobile 100dvh safe) */
   .modal-backdrop {
     position: fixed; inset: 0; z-index: 1000; background: rgba(15, 23, 42, 0.55);
     display: none; align-items: center; justify-content: center; padding: 12px;
@@ -204,79 +223,100 @@
   .modal-backdrop.open { display: flex; }
   .modal {
     background: var(--surface); border-radius: 16px; width: 100%; max-width: 960px;
-    max-height: 92dvh; display: flex; flex-direction: column; overflow: hidden;
+    max-height: 94dvh; display: flex; flex-direction: column; overflow: hidden;
     box-shadow: var(--shadow-lg);
   }
+  .modal.modal-wide { max-width: 1280px; }
   @media (max-width: 640px) {
     .modal-backdrop { padding: 0; align-items: flex-end; }
-    .modal { max-height: 96dvh; height: 96dvh; border-radius: 16px 16px 0 0; }
+    .modal, .modal.modal-wide { max-height: 96dvh; height: 96dvh; border-radius: 16px 16px 0 0; max-width: 100%; }
   }
   .modal-header {
-    padding: 14px 16px; border-bottom: 1px solid var(--border);
+    padding: 11px 16px; border-bottom: 1px solid var(--border);
     display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-shrink: 0;
   }
   .modal-header h2 { margin: 0; font-size: 16px; }
   .modal-body {
-    padding: 16px; overflow-y: auto; flex: 1; -webkit-overflow-scrolling: touch;
-    padding-bottom: 32px;
+    padding: 12px 16px; overflow-y: auto; flex: 1; -webkit-overflow-scrolling: touch;
   }
   .modal-footer {
-    padding: 12px 16px; padding-bottom: calc(12px + env(safe-area-inset-bottom));
+    padding: 10px 16px; padding-bottom: calc(10px + env(safe-area-inset-bottom));
     border-top: 1px solid var(--border); background: var(--surface);
     display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-shrink: 0;
   }
 
-  /* Briefing Card */
-  .briefing-box {
+  /* Compact Briefing Strip (PC non-scroll friendly) */
+  .briefing-strip {
     background: linear-gradient(135deg, #eff6ff 0%, #f5f3ff 100%);
-    border: 1px solid #bfdbfe; border-radius: 12px; padding: 13px 14px; margin-bottom: 14px;
+    border: 1px solid #bfdbfe; border-radius: 10px; padding: 8px 12px; margin-bottom: 10px;
+    display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;
+    font-size: 12px; color: #1e293b;
   }
-  .briefing-title { font-size: 13px; font-weight: 800; color: #1e3a8a; margin-bottom: 6px; display: flex; justify-content: space-between; align-items: center; }
-  .briefing-list { margin: 0; padding-left: 18px; font-size: 12.5px; color: #1e293b; }
-  .briefing-list li { margin-bottom: 4px; }
+  .briefing-strip strong { color: #1e3a8a; }
 
-  /* Two-column detail layout */
-  .detail-grid { display: grid; grid-template-columns: 1.35fr 1fr; gap: 16px; }
-  .detail-grid.single-col { grid-template-columns: 1fr; }
-  @media (max-width: 820px) { .detail-grid { grid-template-columns: 1fr; } }
+  /* 3-Column Wide Detail Layout for PC (No-scroll overview) */
+  .detail-3col {
+    display: grid; grid-template-columns: 1.05fr 1.15fr 0.9fr; gap: 14px; align-items: stretch;
+  }
+  .detail-3col.no-chat {
+    grid-template-columns: 1fr 1.1fr;
+  }
+  @media (max-width: 1024px) {
+    .detail-3col, .detail-3col.no-chat { grid-template-columns: 1fr; }
+  }
+  .col-box {
+    display: flex; flex-direction: column; gap: 8px;
+  }
 
-  .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
   @media (max-width: 560px) { .form-grid { grid-template-columns: 1fr; } }
-  .field { display: flex; flex-direction: column; gap: 4px; }
+  .field { display: flex; flex-direction: column; gap: 3px; }
   .field.full { grid-column: 1 / -1; }
-  .field label { font-size: 12px; font-weight: 700; color: var(--text-muted); }
+  .field label { font-size: 11.5px; font-weight: 700; color: var(--text-muted); }
 
-  /* Parallel Task Lists */
-  .task-split { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 12px; }
-  @media (max-width: 640px) { .task-split { grid-template-columns: 1fr; } }
-  .task-box {
-    border: 1px solid var(--border); border-radius: 10px; padding: 10px; background: var(--bg);
+  /* Unified Action List */
+  .action-box {
+    border: 1px solid var(--border); border-radius: 10px; padding: 9px 11px; background: var(--bg);
+    flex: 1; display: flex; flex-direction: column;
   }
-  .task-box h4 { margin: 0 0 8px; font-size: 12.5px; display: flex; justify-content: space-between; align-items: center; }
-  .task-item {
-    display: flex; align-items: flex-start; gap: 7px; font-size: 12.5px;
-    padding: 6px 0; border-bottom: 1px dashed var(--border);
+  .action-box-head {
+    display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px;
+    font-size: 12.5px; font-weight: 700;
   }
-  .task-item:last-child { border-bottom: none; }
-  .task-item.done span { text-decoration: line-through; color: var(--text-muted); }
+  .action-list {
+    display: flex; flex-direction: column; gap: 4px; max-height: 210px; overflow-y: auto;
+  }
+  .action-row {
+    display: flex; align-items: center; gap: 7px; background: var(--surface);
+    border: 1px solid var(--border); border-radius: 7px; padding: 5px 8px; font-size: 12.5px;
+  }
+  .action-row.done .act-label { text-decoration: line-through; color: var(--text-muted); }
+  .act-label { flex: 1; word-break: break-word; line-height: 1.35; }
+  .act-date { color: var(--primary); font-weight: 700; white-space: nowrap; font-size: 12px; }
 
   /* Detect chips */
-  .suggest-bar { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+  .suggest-bar { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 5px; }
   .chip-btn {
     border: 1px solid #93c5fd; background: var(--primary-soft); color: var(--primary);
-    border-radius: 999px; padding: 4px 10px; font-size: 11.5px; font-weight: 700; cursor: pointer;
+    border-radius: 999px; padding: 3px 9px; font-size: 11px; font-weight: 700; cursor: pointer;
+    text-align: left;
   }
-  .chip-btn.internal { border-color: #ddd6fe; background: #f5f3ff; color: #6d28d9; }
 
   /* Chat */
   .chat-panel {
-    border: 1px solid var(--border); border-radius: 12px; display: flex; flex-direction: column;
-    background: var(--bg); height: 100%; min-height: 300px; max-height: 520px;
+    border: 1px solid var(--border); border-radius: 10px; display: flex; flex-direction: column;
+    background: var(--bg); height: 100%; min-height: 260px; max-height: 460px;
   }
-  .chat-messages { flex: 1; overflow-y: auto; padding: 10px; display: flex; flex-direction: column; gap: 8px; }
-  .msg { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 8px 10px; font-size: 12.5px; }
-  .msg-meta { font-size: 10.5px; color: var(--text-muted); margin-bottom: 3px; display: flex; justify-content: space-between; }
-  .chat-input-row { display: flex; gap: 6px; padding: 8px; border-top: 1px solid var(--border); background: var(--surface); border-radius: 0 0 12px 12px; }
+  .chat-messages { flex: 1; overflow-y: auto; padding: 9px; display: flex; flex-direction: column; gap: 7px; }
+  .msg { background: var(--surface); border: 1px solid var(--border); border-radius: 9px; padding: 7px 9px; font-size: 12px; }
+  .msg-meta { font-size: 10.5px; color: var(--text-muted); margin-bottom: 2px; display: flex; justify-content: space-between; }
+  .chat-input-row { display: flex; gap: 5px; padding: 7px; border-top: 1px solid var(--border); background: var(--surface); border-radius: 0 0 10px 10px; }
+
+  /* Customer Approach Card */
+  .approach-box {
+    background: var(--green-soft); border: 1px solid #bbf7d0; border-radius: 10px;
+    padding: 10px 12px; margin-bottom: 12px; font-size: 12.5px; color: #14532d;
+  }
 
   /* Mobile Floating Action Bar */
   .mobile-fab {
@@ -306,17 +346,17 @@
   <div class="login-card">
     <div style="font-size:34px; margin-bottom:6px;">📊</div>
     <h1>Sales CRM Pro</h1>
-    <p>手入力ゼロ志向のBANTCH自動判定・AI議事録起票・リアルタイム共有CRM</p>
+    <p>BANTCH自動判定・AI議事録起票・顧客アプローチ分析CRM</p>
     <button class="btn-google" id="btnGoogleLogin">
       <span>G</span> <span>Google アカウントでログイン</span>
     </button>
     <div class="login-err" id="loginErr"></div>
     <div class="config-setup-box">
       <div style="font-weight:700; margin-bottom:4px;">🔧 Firebase接続設定</div>
-      <div style="color:var(--text-muted); margin-bottom:6px;">初回のみ Firebase の <code>firebaseConfig</code> JSONを貼り付けて保存してください（設定済みの場合はそのままログインできます）。</div>
+      <div style="color:var(--text-muted); margin-bottom:6px;">接続情報は設定済みです。別のプロジェクトに切り替える場合のみ編集してください。</div>
       <details>
         <summary style="cursor:pointer; font-weight:600; color:var(--primary);">Firebase設定を編集・確認する</summary>
-        <textarea id="fbConfigInput" rows="5" style="width:100%; margin-top:6px; font-size:11px;" placeholder='{"apiKey":"...","authDomain":"...","projectId":"..."}'></textarea>
+        <textarea id="fbConfigInput" rows="5" style="width:100%; margin-top:6px; font-size:11px;"></textarea>
         <button class="btn btn-primary btn-sm" style="margin-top:6px; width:100%;" id="btnSaveFbConfig">接続設定を保存して再読込</button>
       </details>
     </div>
@@ -331,8 +371,18 @@
     <span style="font-size:11px; color:var(--text-muted);" id="userEmailLabel"></span>
   </div>
   <div class="header-actions">
-    <button class="btn btn-ai desktop-only" id="btnOpenAi">✨ AI議事録起票</button>
-    <button class="btn btn-primary desktop-only" id="btnNewDeal">＋ 新規案件</button>
+    <div class="notif-wrap">
+      <button class="btn btn-sm" id="btnNotifBell" title="メッセージ・メンション通知">🔔 通知<span class="notif-badge" id="notifBadge">0</span></button>
+      <div class="notif-popover" id="notifPopover">
+        <div class="notif-head">
+          <span>💬 最近のメッセージ・メンション</span>
+          <button class="btn btn-xs" id="btnMarkAllRead">既読にする</button>
+        </div>
+        <div class="notif-list" id="notifList"></div>
+      </div>
+    </div>
+    <button class="btn btn-ai desktop-only edit-only" id="btnOpenAi">✨ AI議事録起票</button>
+    <button class="btn btn-primary desktop-only edit-only" id="btnNewDeal">＋ 新規案件</button>
     <button class="btn" id="btnAdminSettings" style="display:none;">⚙ 設定・アクセス権限</button>
     <button class="btn btn-sm" id="btnLogout">ログアウト</button>
   </div>
@@ -377,11 +427,11 @@
     <div class="tabs">
       <button class="tab active" data-view="list">📋 案件一覧</button>
       <button class="tab" data-view="kanban">🗂 カンバン</button>
-      <button class="tab" data-view="customers">🏢 導入企業DB</button>
+      <button class="tab" data-view="customers">🏢 顧客DB</button>
       <button class="tab" data-view="analytics">📈 自動集計・分析</button>
     </div>
     <div class="filters">
-      <input type="search" class="input" id="searchInput" placeholder="企業名・案件名・メモ検索..." />
+      <input type="search" class="input" id="searchInput" placeholder="顧客名・案件名・課題・担当者検索..." />
       <select id="stageFilter"><option value="">すべてのフェーズ</option></select>
       <select id="riskFilter">
         <option value="">すべての状態</option>
@@ -391,19 +441,19 @@
     </div>
   </div>
 
-  <!-- Views -->
+  <!-- View 1: Deals List -->
   <div id="viewList">
     <div class="table-wrap">
       <table>
         <thead>
           <tr>
             <th>No / 信号</th>
-            <th>導入企業 / 案件名</th>
+            <th>顧客 / 案件名</th>
             <th>フェーズ</th>
             <th>見込み金額</th>
             <th>実質確度 (BANTCH)</th>
-            <th>次回アクション・タスク</th>
-            <th>担当</th>
+            <th>次回アクション・残タスク</th>
+            <th>担当 / 💬</th>
           </tr>
         </thead>
         <tbody id="dealTableBody"></tbody>
@@ -411,24 +461,26 @@
     </div>
   </div>
 
+  <!-- View 2: Kanban -->
   <div id="viewKanban" style="display:none;">
     <div class="kanban" id="kanbanBoard"></div>
   </div>
 
+  <!-- View 3: Customer DB -->
   <div id="viewCustomers" style="display:none;">
-    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
-      <div style="font-size:13px; color:var(--text-muted);">企業ごとのBANTCH重視ポイントやアラート基準日数を個別に設定できます。</div>
-      <button class="btn btn-primary btn-sm" id="btnNewCustomer">＋ 企業を追加</button>
+    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px; flex-wrap:wrap; gap:8px;">
+      <div style="font-size:13px; color:var(--text-muted);">顧客ごとの連絡先・最終コンタクト日・提案履歴・主要課題と推奨アプローチを一覧管理できます。</div>
+      <button class="btn btn-primary btn-sm edit-only" id="btnNewCustomer">＋ 顧客を追加</button>
     </div>
     <div class="table-wrap">
       <table>
         <thead>
           <tr>
-            <th>企業ID / ランク</th>
-            <th>企業名</th>
-            <th>重視するBANTCH要素</th>
-            <th>アラート設定</th>
-            <th>進行中案件数</th>
+            <th>顧客ID / ランク</th>
+            <th>顧客名・連絡先</th>
+            <th>最終コンタクト</th>
+            <th>提案（紹介）履歴・主要課題</th>
+            <th>推奨アプローチ分析</th>
             <th>操作</th>
           </tr>
         </thead>
@@ -437,40 +489,43 @@
     </div>
   </div>
 
+  <!-- View 4: Analytics -->
   <div id="viewAnalytics" style="display:none;">
     <div class="analytics-grid" id="analyticsContainer"></div>
   </div>
 </div>
 
 <!-- Mobile Bottom Action Bar -->
-<div class="mobile-fab">
+<div class="mobile-fab edit-only" id="mobileFabBar">
   <button class="btn btn-ai" style="flex:1; justify-content:center;" id="btnMobileAi">✨ AI議事録起票</button>
   <button class="btn btn-primary" style="flex:1; justify-content:center;" id="btnMobileNew">＋ 新規案件</button>
 </div>
 
-<!-- Deal Detail / Create Modal -->
+<!-- Datalist for Owner Autocomplete -->
+<datalist id="ownerOptions"></datalist>
+
+<!-- Deal Detail / Create Modal (Wide 3-Column Non-Scroll on PC) -->
 <div class="modal-backdrop" id="dealModal">
-  <div class="modal">
+  <div class="modal modal-wide">
     <div class="modal-header">
       <h2 id="dealModalTitle">案件詳細</h2>
       <button class="btn btn-sm" id="btnCloseDealModal">✕ 閉じる</button>
     </div>
     <div class="modal-body">
-      <!-- 30s Briefing Card -->
-      <div class="briefing-box" id="briefingCard" style="display:none;">
-        <div class="briefing-title">
-          <span>📋 30秒商談ブリーフィング（自動要約）</span>
+      <!-- Compact 1-Line 30s Briefing Strip -->
+      <div class="briefing-strip" id="briefingCard" style="display:none;">
+        <div><strong>📋 30秒ブリーフィング:</strong> <span id="briefingSummaryText"></span></div>
+        <div style="display:flex; gap:6px; align-items:center;">
           <span class="badge b-blue" id="briefingProbBadge">実質確度 --%</span>
         </div>
-        <ul class="briefing-list" id="briefingList"></ul>
       </div>
 
-      <div class="detail-grid" id="dealDetailGrid">
-        <!-- Left Form -->
-        <div>
+      <div class="detail-3col" id="dealDetailGrid">
+        <!-- Col 1: Core Deal Info -->
+        <div class="col-box">
           <div class="form-grid">
             <div class="field">
-              <label>導入企業 *</label>
+              <label>顧客 *</label>
               <select id="fCustomer"></select>
             </div>
             <div class="field">
@@ -486,8 +541,8 @@
               <input type="number" class="input" id="fAmount" placeholder="1500000" />
             </div>
             <div class="field">
-              <label>営業担当者</label>
-              <input type="text" class="input" id="fOwner" placeholder="担当者名" />
+              <label>営業担当者（選択または新規入力）</label>
+              <input type="text" class="input" id="fOwner" list="ownerOptions" placeholder="選択または入力" autocomplete="off" />
             </div>
             <div class="field">
               <label>次回アクション日</label>
@@ -496,53 +551,48 @@
             <div class="field">
               <label>実質確度（自動算出／手動上書き可）</label>
               <div style="display:flex; gap:6px; align-items:center;">
-                <input type="number" class="input" id="fManualProb" placeholder="自動" min="0" max="100" style="width:90px;" />
-                <span style="font-size:12px; color:var(--text-muted);" id="fAutoProbHint">自動計算: --%</span>
+                <input type="number" class="input" id="fManualProb" placeholder="自動" min="0" max="100" style="width:76px;" />
+                <span style="font-size:11.5px; color:var(--text-muted);" id="fAutoProbHint">自動: --%</span>
               </div>
             </div>
             <div class="field full">
-              <label>次回アクション内容（顧客向け）</label>
+              <label>次回アクション概要</label>
               <input type="text" class="input" id="fNextAction" placeholder="例：見積書送付および決裁ルートの確認" />
-            </div>
-            <div class="field full">
-              <label>商談メモ・議事録（記述内容からBANTCHとタスクを自動判定）</label>
-              <textarea class="input" id="fNotes" rows="4" placeholder="予算感、決裁者、課題、導入時期、競合状況、社内手続きなどを記入すると自動でBANTCH判定とタスク抽出を行います。"></textarea>
-              <div class="suggest-bar" id="memoSuggestBar"></div>
             </div>
             <div class="field full">
               <label>提案書・フォルダURL</label>
               <input type="url" class="input" id="fUrl" placeholder="https://drive.google.com/..." />
             </div>
           </div>
+        </div>
 
-          <!-- Parallel Tasks: Customer vs Internal -->
-          <div class="task-split" id="parallelTaskSection">
-            <div class="task-box">
-              <h4>
-                <span>📅 顧客アクション</span>
-                <button type="button" class="btn btn-sm" id="btnAddCustTask">＋追加</button>
-              </h4>
-              <div id="custTaskList"></div>
+        <!-- Col 2: Memo + Unified Action List -->
+        <div class="col-box">
+          <div class="field">
+            <label>商談メモ・議事録（記述からBANTCHと未来アクションを自動判定）</label>
+            <textarea class="input" id="fNotes" rows="4" placeholder="実施内容や課題・予算・決裁ルート・今後の予定を記入"></textarea>
+            <div class="suggest-bar" id="memoSuggestBar"></div>
+          </div>
+
+          <div class="action-box">
+            <div class="action-box-head">
+              <span>✅ アクション一覧（タスク名＋期限）</span>
+              <button type="button" class="btn btn-xs edit-only" id="btnAddActionTask">＋ 追加</button>
             </div>
-            <div class="task-box">
-              <h4>
-                <span>🏢 社内手続きタスク</span>
-                <button type="button" class="btn btn-sm" id="btnAddIntTask">＋追加</button>
-              </h4>
-              <div id="intTaskList"></div>
-            </div>
+            <div class="action-list" id="unifiedActionList"></div>
           </div>
         </div>
 
-        <!-- Right Chat (Existing deals only) -->
+        <!-- Col 3: Chat / Message Log (Existing deals only) -->
         <div class="chat-panel" id="dealChatPanel">
-          <div style="padding:9px 12px; border-bottom:1px solid var(--border); font-weight:700; font-size:13px; background:var(--surface); border-radius:12px 12px 0 0;">
-            💬 案件チャット・活動ログ
+          <div style="padding:8px 11px; border-bottom:1px solid var(--border); font-weight:700; font-size:12.5px; background:var(--surface); border-radius:10px 10px 0 0; display:flex; justify-content:space-between; align-items:center;">
+            <span>💬 メッセージ・活動ログ</span>
+            <span style="font-size:10.5px; color:var(--text-muted);">@名前 で通知</span>
           </div>
           <div class="chat-messages" id="chatMessages"></div>
-          <div class="suggest-bar" id="chatSuggestBar" style="padding:0 8px 6px;"></div>
-          <div class="chat-input-row">
-            <input type="text" class="input" id="chatInput" style="flex:1;" placeholder="進捗報告や「来週木曜に提案書送付」「社内稟議申請」..." />
+          <div class="suggest-bar" id="chatSuggestBar" style="padding:0 8px 5px;"></div>
+          <div class="chat-input-row edit-only">
+            <input type="text" class="input" id="chatInput" style="flex:1; font-size:12px;" placeholder="報告や @担当者 への相談を入力..." />
             <button type="button" class="btn btn-primary btn-sm" id="btnSendChat">送信</button>
           </div>
         </div>
@@ -553,8 +603,37 @@
         <button type="button" class="btn btn-danger btn-sm" id="btnDeleteDeal" style="display:none;">🗑 削除（管理者のみ）</button>
       </div>
       <div style="display:flex; gap:8px;">
-        <button type="button" class="btn" id="btnCancelDeal">キャンセル</button>
-        <button type="button" class="btn btn-primary" id="btnSaveDeal">保存して反映</button>
+        <button type="button" class="btn" id="btnCancelDeal">閉じる</button>
+        <button type="button" class="btn btn-primary edit-only" id="btnSaveDeal">保存して反映</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Task Edit Modal -->
+<div class="modal-backdrop" id="taskEditModal" style="z-index:1200;">
+  <div class="modal" style="max-width:420px;">
+    <div class="modal-header">
+      <h2 id="taskEditTitle">アクションの編集</h2>
+      <button class="btn btn-sm" id="btnCloseTaskEdit">✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="form-grid">
+        <div class="field full">
+          <label>タスク内容 *</label>
+          <input type="text" class="input" id="teText" placeholder="例：概算見積もり作成および送付" />
+        </div>
+        <div class="field full">
+          <label>期限日</label>
+          <input type="date" class="input" id="teDate" />
+        </div>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <div></div>
+      <div style="display:flex; gap:8px;">
+        <button type="button" class="btn" id="btnCancelTaskEdit">キャンセル</button>
+        <button type="button" class="btn btn-primary" id="btnSaveTaskEdit">反映する</button>
       </div>
     </div>
   </div>
@@ -569,13 +648,13 @@
     </div>
     <div class="modal-body">
       <p style="font-size:13px; color:var(--text-muted); margin-top:0;">
-        議事録やメモを貼り付けると、短い案件名・導入企業・金額・日本語の相対日付（「来週木曜」「今月末」等）・BANTCH充足状況・顧客＆社内タスクを自動抽出します。
+        議事録を貼り付けると、<strong>「打ち合わせで既に完了した事実」</strong>と<strong>「これから行う未来のアクション」</strong>を分離し、短い案件名・金額・相対日付・顧客の主要課題・提案履歴を自動抽出します。
       </p>
       <textarea class="input" id="aiMinutesInput" rows="8" style="width:100%;" placeholder="例：
-本日、株式会社サンプルの佐藤部長と打ち合わせ。
-基幹システムのクラウド刷新について相談あり。予算は300万円程度で今期中に確保見込み。
-他社A社とも比較検討中。最終決裁は来月の役員会議。
-来週水曜までに概算見積書を送付する。社内では法務へNDA確認を依頼する。"></textarea>
+本日、テスト株式会社の営業部長（本田様）と打ち合わせ。
+営業管理システムの紹介と概算見積もりを提示した。
+現状の課題はExcel管理による属人化と案件進捗の不透明さ。
+ユーザー数と導入時期を確認する。来週水曜までに正式見積もりを作成する。"></textarea>
       <div style="margin-top:12px; display:flex; gap:8px;">
         <button class="btn btn-ai" style="flex:1; justify-content:center;" id="btnRunAiExtract">✨ 解析して起票フォームへ反映</button>
       </div>
@@ -583,43 +662,65 @@
   </div>
 </div>
 
-<!-- Customer Modal -->
+<!-- Customer DB Modal -->
 <div class="modal-backdrop" id="custModal">
-  <div class="modal" style="max-width:560px;">
+  <div class="modal" style="max-width:680px;">
     <div class="modal-header">
-      <h2 id="custModalTitle">導入企業マスタ設定</h2>
+      <h2 id="custModalTitle">顧客DB カルテ・アプローチ設定</h2>
       <button class="btn btn-sm" id="btnCloseCustModal">✕</button>
     </div>
     <div class="modal-body">
+      <!-- Approach Recommendation Banner -->
+      <div class="approach-box" id="custApproachPreview" style="display:none;"></div>
+
       <div class="form-grid">
-        <div class="field full">
-          <label>企業名 *</label>
+        <div class="field">
+          <label>顧客名（企業名） *</label>
           <input type="text" class="input" id="cName" placeholder="株式会社〇〇" />
         </div>
         <div class="field">
           <label>顧客ランク</label>
           <select id="cRank">
             <option value="S">S（大手・最重点）</option>
-            <option value="A">A（重点企業）</option>
+            <option value="A">A（重点顧客）</option>
             <option value="B" selected>B（標準）</option>
             <option value="C">C（小規模・短期）</option>
           </select>
         </div>
         <div class="field">
+          <label>先方担当者・役職</label>
+          <input type="text" class="input" id="cContactPerson" placeholder="例：営業部 部長 本田様" />
+        </div>
+        <div class="field">
+          <label>連絡先（メール / 電話番号）</label>
+          <input type="text" class="input" id="cContactInfo" placeholder="honda@example.co.jp / 03-1234-5678" />
+        </div>
+        <div class="field">
           <label>業界</label>
           <input type="text" class="input" id="cIndustry" placeholder="IT・製造・小売など" />
         </div>
+        <div class="field">
+          <label>最終コンタクト日</label>
+          <input type="date" class="input" id="cLastContact" />
+        </div>
         <div class="field full">
-          <label>この企業で重視するBANTCH要素（クリックで強弱切替）</label>
+          <label>提案（紹介）済みのサービス・商材履歴</label>
+          <input type="text" class="input" id="cProposals" placeholder="例：営業管理システムPro、クラウド移行支援プラン" />
+        </div>
+        <div class="field full">
+          <label>顧客の主要課題・ボトルネック（アプローチ分析に使用）</label>
+          <textarea class="input" id="cPainPoints" rows="2" placeholder="例：Excelでの案件管理が属人化しており、決裁者への報告資料作成に時間がかかっている"></textarea>
+        </div>
+        <div class="field full">
+          <label>この顧客で重視するBANTCH要素（クリックで強弱切替）</label>
           <div id="custWeightChips" style="display:flex; flex-wrap:wrap; gap:6px; margin-top:4px;"></div>
-          <span style="font-size:11px; color:var(--text-muted);">※「重要(2.0x)」にした要素が確認されると確度が大きく上昇し、未確認時は優先的にネクストアクション提案されます。</span>
         </div>
         <div class="field">
           <label>アラート個別設定</label>
           <select id="cAlertMode">
             <option value="default">全体設定に従う</option>
-            <option value="custom">この企業専用の基準日数を指定</option>
-            <option value="off">この企業はアラートOFF</option>
+            <option value="custom">この顧客専用の基準日数を指定</option>
+            <option value="off">この顧客はアラートOFF</option>
           </select>
         </div>
         <div class="field">
@@ -631,8 +732,8 @@
     <div class="modal-footer">
       <div></div>
       <div style="display:flex; gap:8px;">
-        <button class="btn" id="btnCancelCust">キャンセル</button>
-        <button class="btn btn-primary" id="btnSaveCust">企業情報を保存</button>
+        <button type="button" class="btn" id="btnCancelCust">閉じる</button>
+        <button type="button" class="btn btn-primary edit-only" id="btnSaveCust">顧客情報を保存</button>
       </div>
     </div>
   </div>
@@ -642,34 +743,38 @@
 <div class="modal-backdrop" id="settingsModal">
   <div class="modal">
     <div class="modal-header">
-      <h2>⚙ 管理者設定・アクセス権限・機能カスタマイズ</h2>
+      <h2>⚙ 管理者設定・3段階アクセス権限・機能カスタマイズ</h2>
       <button class="btn btn-sm" id="btnCloseSettings">✕</button>
     </div>
     <div class="modal-body">
       <div class="tabs" style="margin-bottom:14px;">
-        <button class="tab active" data-stab="access">🔐 アクセス権限・API</button>
+        <button class="tab active" data-stab="access">🔐 3段階アクセス権限・API</button>
         <button class="tab" data-stab="features">🎛 機能ON/OFF・BANTCH・アラート</button>
         <button class="tab" data-stab="stages">📊 フェーズ設定</button>
       </div>
 
-      <!-- Tab 1: Access & API -->
+      <!-- Tab 1: 3-Tier Access & API -->
       <div id="stabAccess">
         <div class="form-grid">
           <div class="field full">
-            <label>許可ドメイン（カンマ区切り・社内メンバー一括許可）</label>
+            <label>👑 管理者メールアドレス（カンマ区切り・全機能・設定変更・削除権限）</label>
+            <input type="text" class="input" id="sAdminEmails" placeholder="admin@ys-lifes.com" />
+          </div>
+          <div class="field full">
+            <label>👤 一般ユーザー 許可ドメイン（カンマ区切り・案件＆顧客の登録・編集可）</label>
             <input type="text" class="input" id="sAllowedDomains" placeholder="ys-lifes.com" />
           </div>
           <div class="field full">
-            <label>個別許可メールアドレス（カンマ区切り・外部パートナー等）</label>
-            <input type="text" class="input" id="sAllowedEmails" placeholder="partner@gmail.com" />
+            <label>👤 一般ユーザー 個別メールアドレス（カンマ区切り・案件＆顧客の登録・編集可）</label>
+            <input type="text" class="input" id="sAllowedEmails" placeholder="sales1@gmail.com, sales2@gmail.com" />
           </div>
           <div class="field full">
-            <label>管理者メールアドレス（カンマ区切り・設定変更＆削除権限）</label>
-            <input type="text" class="input" id="sAdminEmails" placeholder="admin@ys-lifes.com" />
-            <span style="font-size:11px; color:var(--text-muted);">※ここに登録されたユーザーのみ「⚙ 設定」ボタンと案件削除ボタンが表示されます。</span>
+            <label>👁 閲覧のみ（リードオンリー）メールアドレス（カンマ区切り・閲覧と検索のみ可）</label>
+            <input type="text" class="input" id="sViewerEmails" placeholder="viewer@example.com, exec@ys-lifes.com" />
+            <span style="font-size:11px; color:var(--text-muted);">※同一メールが複数欄にある場合は「管理者 ＞ 一般ユーザー ＞ 閲覧のみ」の優先順位で判定されます。</span>
           </div>
           <div class="field full">
-            <label>共通 Gemini APIキー（任意・設定するとAI議事録抽出と30秒要約が高度化します）</label>
+            <label>共通 Gemini APIキー（任意・設定するとAI議事録抽出の文脈理解がさらに向上します）</label>
             <input type="password" class="input" id="sGeminiKey" placeholder="AIzaSy..." />
           </div>
         </div>
@@ -714,15 +819,8 @@
               <option value="false">OFF</option>
             </select>
           </div>
-          <div class="field">
-            <label>顧客＆社内手続き 並行タスク管理</label>
-            <select id="sParallelTasks">
-              <option value="true">ON（2列タスク管理を表示）</option>
-              <option value="false">OFF</option>
-            </select>
-          </div>
-          <div class="field">
-            <label>Slack / Teams Webhook URL（任意・保存時通知）</label>
+          <div class="field full">
+            <label>Slack / Teams Webhook URL（任意・保存＆チャット投稿時に通知）</label>
             <input type="url" class="input" id="sWebhookUrl" placeholder="https://hooks.slack.com/services/..." />
           </div>
           <div class="field full">
@@ -755,22 +853,26 @@
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
 import { getAuth, GoogleAuthProvider, signInWithPopup, signInWithRedirect, getRedirectResult, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
-import { getFirestore, collection, doc, setDoc, getDoc, deleteDoc, onSnapshot, query, orderBy } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+import { getFirestore, collection, doc, setDoc, getDoc, deleteDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
-/* ================= 1. Default Firebase Config ================= */
+/* ================= 1. Embedded Firebase Config ================= */
 const DEFAULT_FB_CONFIG = {
-  apiKey: "",
+  apiKey: "AIzaSyAATlatkWAWPRFCrrnBabWnNZY09p86xH8",
   authDomain: "sales-crm-app-b338a.firebaseapp.com",
   projectId: "sales-crm-app-b338a",
-  storageBucket: "sales-crm-app-b338a.appspot.com",
-  messagingSenderId: "",
-  appId: ""
+  storageBucket: "sales-crm-app-b338a.firebasestorage.app",
+  messagingSenderId: "45598335659",
+  appId: "1:45598335659:web:d22970299a8e9cb8844dee",
+  measurementId: "G-7SXTP1HW5R"
 };
 
 function loadFbConfig() {
   try {
     const saved = localStorage.getItem("sales_crm_fb_config");
-    if (saved) return JSON.parse(saved);
+    if (saved) {
+      const parsed = JSON.parse(saved);
+      if (parsed && parsed.apiKey) return parsed;
+    }
   } catch (e) {}
   return DEFAULT_FB_CONFIG;
 }
@@ -787,7 +889,7 @@ document.getElementById("btnSaveFbConfig").onclick = () => {
   }
 };
 
-/* ================= 2. JST Date & Utility Helpers ================= */
+/* ================= 2. JST Date & Formatting Helpers ================= */
 function jstTodayStr(offsetDays = 0) {
   const now = new Date();
   const jst = new Date(now.getTime() + (9 * 60 + now.getTimezoneOffset()) * 60000 + offsetDays * 86400000);
@@ -795,6 +897,13 @@ function jstTodayStr(offsetDays = 0) {
   const m = String(jst.getMonth() + 1).padStart(2, "0");
   const d = String(jst.getDate()).padStart(2, "0");
   return `${y}-${m}-${d}`;
+}
+
+function fmtShortDate(dateStr) {
+  if (!dateStr) return "";
+  const m = String(dateStr).match(/^\d{4}-(\d{2})-(\d{2})/);
+  if (m) return `${Number(m[1])}/${Number(m[2])}`;
+  return dateStr;
 }
 
 function diffDaysFromToday(dateStr) {
@@ -856,6 +965,10 @@ function fmtYen(n) {
   return "¥" + (Number(n) || 0).toLocaleString("ja-JP");
 }
 
+function escHtml(str) {
+  return String(str || "").replace(/[&<>"']/g, s => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[s]));
+}
+
 /* ================= 3. App State & Defaults ================= */
 const BANTCH_KEYS = [
   { key: "B", label: "予算", ask: "概算予算枠と今期予算の有無を確認する" },
@@ -879,6 +992,7 @@ const DEFAULT_SETTINGS = {
   allowedDomains: ["ys-lifes.com"],
   allowedEmails: [],
   adminEmails: [],
+  viewerEmails: [],
   geminiApiKey: "",
   probMode: "bantch",
   baseRatio: 50,
@@ -886,7 +1000,6 @@ const DEFAULT_SETTINGS = {
   alertDays: 7,
   alertBanner: true,
   briefingEnabled: true,
-  parallelTasks: true,
   webhookUrl: "",
   charts: { funnel: true, bantch: true, monthly: true, owner: true },
   stages: DEFAULT_STAGES
@@ -894,18 +1007,21 @@ const DEFAULT_SETTINGS = {
 
 let app, auth, db;
 let currentUser = null;
-let isAdmin = false;
+let userRole = "viewer"; // "admin" | "member" | "viewer"
 let settings = structuredClone(DEFAULT_SETTINGS);
 let deals = [];
 let customers = [];
 let currentView = "list";
 let editingDealId = null;
 let editingCustId = null;
-let tempCustTasks = [];
-let tempIntTasks = [];
+let editingTaskIdx = null;
+let tempActionTasks = [];
 let tempCustWeights = { B: 1, A: 1, N: 1, T: 1, C: 1, H: 1 };
 
-/* ================= 4. BANTCH Detection & Scoring Engine ================= */
+function canEdit() { return userRole === "admin" || userRole === "member"; }
+function isAdmin() { return userRole === "admin"; }
+
+/* ================= 4. BANTCH, Risk & Customer Approach Engine ================= */
 function getCustomerById(cid) {
   return customers.find(c => c.id === cid) || null;
 }
@@ -929,7 +1045,7 @@ function detectBantchStatus(deal) {
 
   const hasBudget = (Number(deal.amount) > 0) || /(予算|万円|億円|費用|コスト|見積|確保)/.test(fullText);
   const hasAuth = /(社長|代表|役員|部長|本部長|決裁|稟議|承認|オーナー)/.test(fullText);
-  const hasNeeds = /(課題|困って|刷新|改善|効率化|自動化|削減|導入したい|検討中|ニーズ)/.test(fullText);
+  const hasNeeds = /(課題|困って|刷新|改善|効率化|自動化|削減|導入したい|検討中|ニーズ|属人化)/.test(fullText);
   const hasTime = Boolean(deal.nextDate) || /(今月|来月|再来月|年内|来期|四半期|\d+月|いつまで|急ぎ|スケジュール)/.test(fullText);
   const hasComp = /(他社|競合|比較|相見積|リプレイス|乗り換え|ベンダー)/.test(fullText);
   const hasHuman = /(担当|運用|体制|エンジニア|現場|チーム|人員|推進|リソース)/.test(fullText);
@@ -1008,45 +1124,142 @@ function getNextBestActionSuggestion(deal) {
   const status = detectBantchStatus(deal);
   const missing = BANTCH_KEYS.filter(b => !status[b.key])
     .sort((a, b) => (weights[b.key] || 1) - (weights[a.key] || 1));
-  if (missing.length === 0) return "全BANTCH要素を確認済。クロージング日程と最終条件を確定する";
+  if (missing.length === 0) return "全BANTCH要素を確認済。クロージング日程を確定する";
   return `【${missing[0].key}:${missing[0].label} 未確認】${missing[0].ask}`;
 }
 
-/* ================= 5. Smart Extraction (Minutes / Memo / Chat) ================= */
-function extractActionsFromText(text) {
-  const lines = text.split(/\r?\n|。/).map(s => s.trim()).filter(Boolean);
-  const found = [];
-  const dateStr = parseJapaneseRelativeDate(text) || jstTodayStr(3);
+function analyzeCustomerApproach(cust) {
+  const relatedDeals = deals.filter(d => d.customerId === cust.id);
+  const latestUpdate = relatedDeals
+    .map(d => d.updatedAt || d.createdAt || "")
+    .filter(Boolean)
+    .sort()
+    .pop();
+  const lastContact = [cust.lastContact || "", latestUpdate].filter(Boolean).sort().pop() || "";
+  const idleDays = lastContact ? (diffDaysFromToday(lastContact) ?? 0) : null;
 
-  for (const line of lines) {
-    if (/(稟議|法務|NDA|契約書確認|与信|社内承認|工数見積|開発確認|上長確認)/.test(line)) {
-      found.push({ type: "internal", text: line.slice(0, 42), date: dateStr });
-    } else if (/(送付|提案|デモ|訪問|打ち合わせ|連絡|確認する|提示|日程調整|フォロー)/.test(line)) {
-      found.push({ type: "customer", text: line.slice(0, 42), date: dateStr });
+  const dealTitles = relatedDeals.map(d => d.title).filter(Boolean);
+  const mergedProposals = Array.from(new Set([
+    ...(cust.proposals ? cust.proposals.split(/[、,]/).map(s => s.trim()).filter(Boolean) : []),
+    ...dealTitles
+  ])).join(" / ");
+
+  const pain = cust.painPoints || relatedDeals.map(d => {
+    const m = (d.notes || "").match(/(?:課題|問題|悩み)[は：:\s]*([^。\n]+)/);
+    return m ? m[1] : "";
+  }).filter(Boolean)[0] || "";
+
+  let recommendation = "";
+  if (idleDays !== null && idleDays >= 14) {
+    recommendation = `前回接触から${idleDays}日経過。${pain ? `課題「${pain.slice(0, 24)}」の最新解決事例` : "新機能・導入事例"}の共有で再アプローチ推奨`;
+  } else if (relatedDeals.some(d => {
+    const st = (settings.stages || DEFAULT_STAGES).find(s => s.id === d.stage);
+    return st && !st.done;
+  })) {
+    const active = relatedDeals.find(d => {
+      const st = (settings.stages || DEFAULT_STAGES).find(s => s.id === d.stage);
+      return st && !st.done;
+    });
+    recommendation = `進行中案件「${active.title}」を推進中。${getNextBestActionSuggestion(active)}`;
+  } else if (mergedProposals) {
+    recommendation = `過去提案（${mergedProposals.slice(0, 25)}）の活用状況ヒアリングと周辺業務へのクロスセル提案を推奨`;
+  } else {
+    recommendation = `初回ヒアリングを実施し、主要課題とBANTCH情報の収集を推奨`;
+  }
+
+  return { lastContact, idleDays, mergedProposals, pain, recommendation, dealCount: relatedDeals.length };
+}
+
+/* ================= 5. Smart Extraction (Past vs Future Separation & Long Task Support) ================= */
+function isPastCompletedSentence(line) {
+  // Explicitly filter out past-tense completed events from meetings
+  if (/(打ち合わせ(を)?(実施|行っ|し)た|ミーティング(を)?(実施|し)た|商談(を)?(実施|し)た|訪問した|来社された)/.test(line)) {
+    if (!/(次回|来週|来月|予定|調整)/.test(line)) return true;
+  }
+  if (/(提示した|紹介した|説明した|送付した|提出した|完了した|共有を受けた|ヒアリングした|確認済み|済ませた|合意した)[。]?$/.test(line)) {
+    return true;
+  }
+  return false;
+}
+
+function cleanFutureTaskPhrase(line) {
+  let s = line
+    .replace(/^(次回アクションとして|ネクストアクションとして|今後の予定として|タスクとして|ToDoとして|・|-|\*|\d+[\.．\)])\s*/g, "")
+    .replace(/^(今週|来週|再来週|明日|明後日|今月末|\d+月\d+日)の?([日月火水木金土]曜(日)?)?(まで)?に\s*/g, "")
+    .trim();
+  // Keep full meaningful phrase (up to 60 chars so tasks over 20 chars are preserved cleanly)
+  if (s.length > 60) s = s.slice(0, 58) + "…";
+  return s;
+}
+
+function extractFutureActionsFromText(text) {
+  const rawSegments = text.split(/\r?\n|。/).map(s => s.trim()).filter(Boolean);
+  const found = [];
+
+  for (const seg of rawSegments) {
+    // Split multi-clause sentences by "、" if prefixed by "次回アクションとして"
+    const subParts = /^次回アクション/.test(seg)
+      ? seg.replace(/^次回アクション(として)?[：:、\s]*/, "").split(/[、,]/).map(x => x.trim()).filter(Boolean)
+      : [seg];
+
+    for (const part of subParts) {
+      if (isPastCompletedSentence(part)) continue;
+
+      const isFutureIntent = /(する|作成|送付|提出|依頼|確認|調整|共有をもらう|もらう|手配|準備|検討|連絡|フォロー|見積|稟議|予定|まで)/.test(part);
+      const isPureFact = /(である|だった|でした|とのこと|という課題|が現状|を検討中|と競合|予算は)/.test(part) && !/(確認する|もらう|作成|送付|依頼|調整)/.test(part);
+
+      if (isFutureIntent && !isPureFact) {
+        const cleaned = cleanFutureTaskPhrase(part);
+        if (cleaned.length >= 3) {
+          const dateStr = parseJapaneseRelativeDate(part) || parseJapaneseRelativeDate(seg) || jstTodayStr(3);
+          if (!found.some(f => f.text === cleaned)) {
+            found.push({ text: cleaned, date: dateStr });
+          }
+        }
+      }
     }
   }
-  return found.slice(0, 4);
+  return found.slice(0, 6);
 }
 
 function fallbackExtractMinutes(raw) {
-  const cleaned = raw
-    .replace(/^(本日|今日|昨日|\d+\/\d+|\d+月\d+日)[^。\n]*[。\n]/, "")
-    .replace(/(打ち合わせ|商談|議事録|メモ)[：:\s]*/g, "")
-    .trim();
+  const lines = raw.split(/\r?\n|。/).map(s => s.trim()).filter(Boolean);
 
   // Extract company name
   let companyName = "";
-  const compMatch = raw.match(/([株式会社有限会社合同会社\w一-龠ぁ-んァ-ヶー]+(?:株式会社|有限会社|合同会社)|(?:株式会社|有限会社|合同会社)[一-龠ぁ-んァ-ヶー\w]+)/);
+  const compMatch = raw.match(/([一-龠ぁ-んァ-ヶーA-Za-z0-9]+(?:株式会社|有限会社|合同会社)|(?:株式会社|有限会社|合同会社)[一-龠ぁ-んァ-ヶーA-Za-z0-9]+)/);
   if (compMatch) companyName = compMatch[1];
 
-  // Extract concise deal title (<= 22 chars)
+  // Extract contact person (e.g. 営業部長（本田様） or 佐藤部長)
+  let contactPerson = "";
+  const personMatch = raw.match(/([一-龠ぁ-んァ-ヶー]{1,8}(?:部長|課長|社長|代表|役員|マネージャー|様)[（\(]?[一-龠ぁ-んァ-ヶー]{1,6}様?[）\)]?)/);
+  if (personMatch) contactPerson = personMatch[1];
+
+  // Extract proposed product/system name
+  let proposedItem = "";
+  const propMatch = raw.match(/([一-龠ァ-ヶーA-Za-z0-9]{2,18}(?:システム|クラウド|ツール|プラン|サービス|支援|ソリューション))(?:の紹介|の提案|を導入|の刷新)/);
+  if (propMatch) proposedItem = propMatch[1];
+
+  // Extract pain points
+  let painPoints = "";
+  for (const l of lines) {
+    if (/(課題|問題|悩み|困って|属人化|不透明|時間がかかって)/.test(l)) {
+      painPoints = l.replace(/^(現状の)?課題は[：:\s]*/, "").slice(0, 80);
+      break;
+    }
+  }
+
+  // Extract concise deal title
   let title = "";
-  const themeMatch = cleaned.match(/([一-龠ァ-ヶーA-Za-z0-9]{2,14}(?:の導入|の刷新|システム|クラウド|支援|制作|開発|ツール|プラン|ご提案))/);
-  if (themeMatch) {
-    title = themeMatch[1];
+  if (proposedItem) {
+    title = `${proposedItem}の導入提案`;
   } else {
-    const firstPhrase = cleaned.split(/[。\n、,]/)[0] || "新規商談案件";
-    title = firstPhrase.slice(0, 22);
+    const cleaned = raw
+      .replace(/^(本日|今日|昨日|\d+\/\d+|\d+月\d+日)[^。\n]*[。\n]/, "")
+      .replace(/(打ち合わせ|商談|議事録|メモ)[：:\s]*/g, "")
+      .trim();
+    const themeMatch = cleaned.match(/([一-龠ァ-ヶーA-Za-z0-9]{2,16}(?:の導入|の刷新|システム|クラウド|支援|制作|開発|ツール|プラン|ご提案))/);
+    title = themeMatch ? themeMatch[1] : (cleaned.split(/[。\n、,]/)[0] || "新規商談案件").slice(0, 26);
   }
 
   // Extract amount
@@ -1056,16 +1269,19 @@ function fallbackExtractMinutes(raw) {
   if (okuMatch) amount = String(Math.round(parseFloat(okuMatch[1]) * 100000000));
   else if (manMatch) amount = String(Math.round(parseFloat(manMatch[1]) * 10000));
 
-  const nextDate = parseJapaneseRelativeDate(raw) || jstTodayStr(5);
-  const actions = extractActionsFromText(raw);
-  const custAct = actions.find(a => a.type === "customer");
+  const actions = extractFutureActionsFromText(raw);
+  const nextDate = (actions[0] && actions[0].date) || parseJapaneseRelativeDate(raw) || jstTodayStr(5);
+  const nextAction = actions[0] ? actions[0].text : "";
 
   return {
     companyName,
+    contactPerson,
+    proposedItem,
+    painPoints,
     title,
     amount,
     nextDate,
-    nextAction: custAct ? custAct.text : "",
+    nextAction,
     notes: raw.trim(),
     tasks: actions
   };
@@ -1075,8 +1291,11 @@ async function extractMinutesWithAI(raw) {
   if (!settings.geminiApiKey) return fallbackExtractMinutes(raw);
   try {
     const prompt = `あなたは日本のB2B営業CRMアシスタントです。以下の議事録からJSONのみを抽出してください。今日の日付は ${jstTodayStr()} です。
+重要ルール:
+1. 「〜と打ち合わせ」「〜を提示した」「〜を紹介した」など既に完了した過去の事実はtasksに絶対に入れないでください。
+2. これから行う未完了の未来アクションのみをtasksに抽出してください。タスク文言は20文字を超える場合も自然な日本語フレーズ（最大50文字程度）で簡潔にまとめてください。
 出力スキーマ:
-{"companyName":"企業名(不明なら空文字)","title":"20文字以内の短い商談テーマ名詞句(会話文は禁止)","amount":"数値のみ(円単位、不明なら空文字)","nextDate":"YYYY-MM-DD(来週木曜などの相対日付を変換)","nextAction":"顧客向けの次回アクション1行","tasks":[{"type":"customerまたはinternal","text":"タスク内容","date":"YYYY-MM-DD"}]}
+{"companyName":"企業名","contactPerson":"先方担当者・役職","proposedItem":"提案したシステム・商材名","painPoints":"顧客の主要課題","title":"25文字以内の商談案件名","amount":"数値のみ(円単位、不明なら空文字)","nextDate":"YYYY-MM-DD","nextAction":"最優先の次回アクション1行","tasks":[{"text":"未来のアクション内容","date":"YYYY-MM-DD"}]}
 議事録:\n${raw}`;
     const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(settings.geminiApiKey)}`, {
       method: "POST",
@@ -1092,71 +1311,97 @@ async function extractMinutesWithAI(raw) {
     const parsed = JSON.parse(txt);
     return {
       companyName: parsed.companyName || "",
-      title: (parsed.title || "").slice(0, 26),
+      contactPerson: parsed.contactPerson || "",
+      proposedItem: parsed.proposedItem || "",
+      painPoints: parsed.painPoints || "",
+      title: (parsed.title || "").slice(0, 32),
       amount: parsed.amount ? String(parsed.amount).replace(/[^\d]/g, "") : "",
       nextDate: parsed.nextDate || parseJapaneseRelativeDate(raw) || jstTodayStr(5),
       nextAction: parsed.nextAction || "",
       notes: raw.trim(),
-      tasks: Array.isArray(parsed.tasks) ? parsed.tasks : extractActionsFromText(raw)
+      tasks: Array.isArray(parsed.tasks) ? parsed.tasks.map(t => ({
+        text: String(t.text || "").slice(0, 60),
+        date: t.date || jstTodayStr(3)
+      })) : extractFutureActionsFromText(raw)
     };
   } catch (e) {
     return fallbackExtractMinutes(raw);
   }
 }
 
-/* ================= 6. Firebase Init & Auth ================= */
-if (fbConfig && fbConfig.apiKey) {
-  app = initializeApp(fbConfig);
-  auth = getAuth(app);
-  db = getFirestore(app);
+/* ================= 6. Firebase Init & 3-Tier Auth ================= */
+app = initializeApp(fbConfig);
+auth = getAuth(app);
+db = getFirestore(app);
 
-  getRedirectResult(auth).catch(() => {});
+getRedirectResult(auth).catch(() => {});
 
-  document.getElementById("btnGoogleLogin").onclick = async () => {
-    const provider = new GoogleAuthProvider();
-    try {
-      await signInWithPopup(auth, provider);
-    } catch (err) {
-      if (err.code === "auth/popup-blocked" || /iPhone|iPad|Android/i.test(navigator.userAgent)) {
-        await signInWithRedirect(auth, provider);
-      } else {
-        const el = document.getElementById("loginErr");
-        el.textContent = "ログインエラー: " + err.message;
-        el.style.display = "block";
-      }
+document.getElementById("btnGoogleLogin").onclick = async () => {
+  const provider = new GoogleAuthProvider();
+  try {
+    await signInWithPopup(auth, provider);
+  } catch (err) {
+    if (err.code === "auth/popup-blocked" || /iPhone|iPad|Android/i.test(navigator.userAgent)) {
+      await signInWithRedirect(auth, provider);
+    } else {
+      const el = document.getElementById("loginErr");
+      el.textContent = "ログインエラー: " + err.message;
+      el.style.display = "block";
     }
-  };
+  }
+};
 
-  document.getElementById("btnLogout").onclick = () => signOut(auth);
+document.getElementById("btnLogout").onclick = () => signOut(auth);
 
-  onAuthStateChanged(auth, async (user) => {
-    if (!user) {
-      currentUser = null;
-      document.getElementById("loginScreen").style.display = "flex";
-      return;
-    }
-    currentUser = user;
-    await initUserAndListeners(user);
-  });
-} else {
-  document.getElementById("loginErr").textContent = "下の「Firebase設定を編集・確認する」から apiKey を含む設定を保存してください。";
-  document.getElementById("loginErr").style.display = "block";
-}
+onAuthStateChanged(auth, async (user) => {
+  if (!user) {
+    currentUser = null;
+    document.getElementById("loginScreen").style.display = "flex";
+    return;
+  }
+  currentUser = user;
+  await initUserAndListeners(user);
+});
 
-function checkUserAccess(email) {
-  const lower = (email || "").toLowerCase();
+function resolveUserRole(email) {
+  const lower = (email || "").toLowerCase().trim();
   const domain = lower.split("@")[1] || "";
   const admins = (settings.adminEmails || []).map(e => e.toLowerCase().trim()).filter(Boolean);
-  const allowedE = (settings.allowedEmails || []).map(e => e.toLowerCase().trim()).filter(Boolean);
-  const allowedD = (settings.allowedDomains || []).map(d => d.toLowerCase().trim()).filter(Boolean);
+  const members = (settings.allowedEmails || []).map(e => e.toLowerCase().trim()).filter(Boolean);
+  const domains = (settings.allowedDomains || []).map(d => d.toLowerCase().trim()).filter(Boolean);
+  const viewers = (settings.viewerEmails || []).map(e => e.toLowerCase().trim()).filter(Boolean);
 
-  // If no admin is set yet, allow initial owner access so setup isn't locked out
-  if (admins.length === 0 && allowedE.length === 0 && allowedD.length === 0) {
-    return { allowed: true, admin: true };
+  // Initial setup protection: if no admin is configured yet, treat first owner as admin
+  if (admins.length === 0 && members.length === 0 && domains.length === 0 && viewers.length === 0) {
+    return { allowed: true, role: "admin" };
   }
-  const userIsAdmin = admins.length === 0 ? true : admins.includes(lower);
-  const userIsAllowed = userIsAdmin || allowedE.includes(lower) || allowedD.includes(domain);
-  return { allowed: userIsAllowed, admin: userIsAdmin };
+  if (admins.includes(lower)) return { allowed: true, role: "admin" };
+  if (admins.length === 0 && (members.includes(lower) || domains.includes(domain))) {
+    return { allowed: true, role: "admin" };
+  }
+  if (members.includes(lower) || domains.includes(domain)) return { allowed: true, role: "member" };
+  if (viewers.includes(lower)) return { allowed: true, role: "viewer" };
+
+  return { allowed: false, role: "viewer" };
+}
+
+function applyRoleUI() {
+  const badge = document.getElementById("roleBadge");
+  if (userRole === "admin") {
+    badge.textContent = "👑 管理者";
+    badge.className = "role-badge admin";
+  } else if (userRole === "member") {
+    badge.textContent = "👤 一般メンバー";
+    badge.className = "role-badge";
+  } else {
+    badge.textContent = "👁 閲覧のみ";
+    badge.className = "role-badge viewer";
+  }
+
+  document.getElementById("btnAdminSettings").style.display = isAdmin() ? "inline-flex" : "none";
+  document.querySelectorAll(".edit-only").forEach(el => {
+    el.style.display = canEdit() ? "" : "none";
+  });
 }
 
 async function initUserAndListeners(user) {
@@ -1167,7 +1412,7 @@ async function initUserAndListeners(user) {
     }
   } catch (e) {}
 
-  const access = checkUserAccess(user.email);
+  const access = resolveUserRole(user.email);
   if (!access.allowed) {
     await signOut(auth);
     const el = document.getElementById("loginErr");
@@ -1176,32 +1421,26 @@ async function initUserAndListeners(user) {
     return;
   }
 
-  isAdmin = access.admin;
+  userRole = access.role;
   document.getElementById("loginScreen").style.display = "none";
   document.getElementById("userEmailLabel").textContent = user.email;
-  const badge = document.getElementById("roleBadge");
-  badge.textContent = isAdmin ? "👑 管理者" : "👤 一般メンバー";
-  badge.className = isAdmin ? "role-badge admin" : "role-badge";
-  document.getElementById("btnAdminSettings").style.display = isAdmin ? "inline-flex" : "none";
+  applyRoleUI();
 
-  // Realtime Settings
   onSnapshot(doc(db, "crm_meta", "settings"), (docSnap) => {
     if (docSnap.exists()) {
       settings = { ...structuredClone(DEFAULT_SETTINGS), ...docSnap.data() };
-      const recheck = checkUserAccess(currentUser.email);
-      isAdmin = recheck.admin;
-      document.getElementById("btnAdminSettings").style.display = isAdmin ? "inline-flex" : "none";
+      const recheck = resolveUserRole(currentUser.email);
+      userRole = recheck.role;
+      applyRoleUI();
       renderAll();
     }
   });
 
-  // Realtime Customers
   onSnapshot(collection(db, "crm_customers"), (qs) => {
     customers = qs.docs.map(d => ({ id: d.id, ...d.data() }));
     renderAll();
   });
 
-  // Realtime Deals
   onSnapshot(collection(db, "crm_deals"), (qs) => {
     deals = qs.docs.map(d => ({ id: d.id, ...d.data() }));
     renderAll();
@@ -1211,7 +1450,9 @@ async function initUserAndListeners(user) {
 /* ================= 7. Rendering Engine ================= */
 function renderAll() {
   populateStageFilter();
+  populateOwnerAutocomplete();
   renderKPIs();
+  renderNotifications();
   renderDealsTable();
   renderKanban();
   renderCustomersTable();
@@ -1222,8 +1463,71 @@ function populateStageFilter() {
   const sel = document.getElementById("stageFilter");
   const cur = sel.value;
   sel.innerHTML = `<option value="">すべてのフェーズ</option>` +
-    (settings.stages || DEFAULT_STAGES).map(s => `<option value="${s.id}">${s.name}</option>`).join("");
+    (settings.stages || DEFAULT_STAGES).map(s => `<option value="${s.id}">${escHtml(s.name)}</option>`).join("");
   sel.value = cur;
+}
+
+function populateOwnerAutocomplete() {
+  const dl = document.getElementById("ownerOptions");
+  const names = new Set();
+  if (currentUser?.displayName) names.add(currentUser.displayName);
+  if (currentUser?.email) names.add(currentUser.email.split("@")[0]);
+  for (const d of deals) {
+    if (d.owner && d.owner.trim()) names.add(d.owner.trim());
+  }
+  dl.innerHTML = Array.from(names).map(n => `<option value="${escHtml(n)}"></option>`).join("");
+}
+
+function renderNotifications() {
+  const lastReadAt = localStorage.getItem("sales_crm_notif_read") || "";
+  const allMsgs = [];
+  for (const d of deals) {
+    for (const c of (d.chats || [])) {
+      allMsgs.push({
+        dealId: d.id,
+        dealTitle: d.title,
+        companyName: d.companyName || "",
+        author: c.author || "メンバー",
+        at: c.at || "",
+        ts: c.ts || 0,
+        text: c.text || ""
+      });
+    }
+  }
+  allMsgs.sort((a, b) => (b.ts || 0) - (a.ts || 0));
+  const recent = allMsgs.slice(0, 15);
+  const myName = (currentUser?.displayName || currentUser?.email?.split("@")[0] || "").toLowerCase();
+  const unread = recent.filter(m => String(m.ts || m.at) > lastReadAt && m.author.toLowerCase() !== myName);
+
+  const badge = document.getElementById("notifBadge");
+  if (unread.length > 0) {
+    badge.textContent = unread.length;
+    badge.style.display = "inline-block";
+  } else {
+    badge.style.display = "none";
+  }
+
+  const list = document.getElementById("notifList");
+  if (recent.length === 0) {
+    list.innerHTML = `<div style="padding:14px; text-align:center; font-size:12px; color:var(--text-muted);">メッセージ履歴はまだありません</div>`;
+    return;
+  }
+  list.innerHTML = recent.map(m => `
+    <div class="notif-item" data-did="${m.dealId}">
+      <div style="display:flex; justify-content:space-between; font-size:11px; color:var(--text-muted);">
+        <strong>${escHtml(m.author)}</strong><span>${escHtml(m.at)}</span>
+      </div>
+      <div style="font-weight:700; color:var(--primary); font-size:11.5px;">${escHtml(m.companyName)} / ${escHtml(m.dealTitle)}</div>
+      <div style="margin-top:2px;">${escHtml(m.text.slice(0, 60))}</div>
+    </div>
+  `).join("");
+
+  list.querySelectorAll(".notif-item").forEach(el => {
+    el.onclick = () => {
+      document.getElementById("notifPopover").classList.remove("open");
+      openDealModal(el.dataset.did);
+    };
+  });
 }
 
 function getFilteredDeals() {
@@ -1293,19 +1597,24 @@ function renderBantchPills(deal) {
     `</div>`;
 }
 
+function getAllDealActions(deal) {
+  if (Array.isArray(deal.actionTasks)) return deal.actionTasks;
+  return [...(deal.custTasks || []), ...(deal.intTasks || [])];
+}
+
 function renderDealsTable() {
   const tbody = document.getElementById("dealTableBody");
   const list = getFilteredDeals();
   const stages = settings.stages || DEFAULT_STAGES;
 
   if (list.length === 0) {
-    tbody.innerHTML = `<tr><td colspan="7" style="text-align:center; padding:28px; color:var(--text-muted);">該当する案件がありません。「＋ 新規案件」または「✨ AI議事録起票」から登録してください。</td></tr>`;
+    tbody.innerHTML = `<tr><td colspan="7" style="text-align:center; padding:28px; color:var(--text-muted);">該当する案件がありません。</td></tr>`;
     return;
   }
 
   tbody.innerHTML = list.map(d => {
     const cust = getCustomerById(d.customerId);
-    const custName = cust ? cust.name : (d.companyName || "未設定企業");
+    const custName = cust ? cust.name : (d.companyName || "未設定顧客");
     const st = stages.find(s => s.id === d.stage) || stages[0];
     const prob = calcEffectiveProb(d);
     const risk = getDealRisk(d);
@@ -1314,29 +1623,32 @@ function renderDealsTable() {
       : risk.level === "amber"
       ? `<span class="badge b-amber">🟡 ${risk.label}</span>`
       : `<span class="badge b-green">🟢 ${risk.label}</span>`;
-    const openTasks = (d.custTasks || []).filter(t => !t.done).length + (d.intTasks || []).filter(t => !t.done).length;
+    const openTasks = getAllDealActions(d).filter(t => !t.done);
+    const chatCnt = (d.chats || []).length;
 
     return `<tr class="deal-row risk-${risk.level}" data-id="${d.id}">
       <td>
-        <div style="font-weight:700; font-size:12px;">${d.dealNo || "-"}</div>
+        <div style="font-weight:700; font-size:12px;">${escHtml(d.dealNo || "-")}</div>
         <div style="margin-top:3px;">${riskBadge}</div>
       </td>
       <td>
-        <div style="font-size:11.5px; color:var(--text-muted); font-weight:600;">${custName}</div>
-        <div style="font-weight:700; font-size:14px;">${d.title || "(無題)"}</div>
+        <div style="font-size:11.5px; color:var(--text-muted); font-weight:600;">${escHtml(custName)}</div>
+        <div style="font-weight:700; font-size:14px;">${escHtml(d.title || "(無題)")}</div>
       </td>
-      <td><span class="badge b-blue">${st.name}</span></td>
+      <td><span class="badge b-blue">${escHtml(st.name)}</span></td>
       <td style="font-weight:700;">${fmtYen(d.amount)}</td>
       <td>
         <div style="font-weight:800; color:var(--primary); margin-bottom:3px;">${prob}%</div>
         ${renderBantchPills(d)}
       </td>
       <td>
-        <div style="font-size:12px; font-weight:600;">${d.nextDate ? `📅 ${d.nextDate}` : "⚠️ 日程未定"}</div>
-        <div style="font-size:11.5px; color:var(--text-muted);">${(d.nextAction || "").slice(0, 26)}</div>
-        ${openTasks > 0 ? `<span class="badge b-gray" style="margin-top:3px;">残タスク ${openTasks}件</span>` : ""}
+        <div style="font-size:12px; font-weight:600;">${d.nextDate ? `📅 ${fmtShortDate(d.nextDate)}` : "⚠️ 日程未定"} ${escHtml((d.nextAction || "").slice(0, 24))}</div>
+        ${openTasks.length > 0 ? `<div style="font-size:11.5px; color:var(--text-muted); margin-top:2px;">・${escHtml(openTasks[0].text)} (${fmtShortDate(openTasks[0].date)})${openTasks.length > 1 ? ` 他${openTasks.length - 1}件` : ""}</div>` : ""}
       </td>
-      <td style="font-size:12px;">${d.owner || "-"}</td>
+      <td style="font-size:12px;">
+        <div>${escHtml(d.owner || "-")}</div>
+        ${chatCnt > 0 ? `<span class="badge b-blue" style="margin-top:3px;">💬 ${chatCnt}</span>` : ""}
+      </td>
     </tr>`;
   }).join("");
 
@@ -1355,7 +1667,7 @@ function renderKanban() {
     const colSum = colDeals.reduce((acc, d) => acc + (Number(d.amount) || 0), 0);
     return `<div class="k-col">
       <div class="k-head">
-        <span>${st.name} (${colDeals.length})</span>
+        <span>${escHtml(st.name)} (${colDeals.length})</span>
         <span style="font-size:11.5px; color:var(--text-muted);">${fmtYen(colSum)}</span>
       </div>
       ${colDeals.map(d => {
@@ -1364,19 +1676,19 @@ function renderKanban() {
         const risk = getDealRisk(d);
         return `<div class="k-card risk-${risk.level}" data-id="${d.id}">
           <div style="display:flex; justify-content:space-between; align-items:center; gap:4px; margin-bottom:4px;">
-            <span style="font-size:11px; color:var(--text-muted); font-weight:600;">${cust ? cust.name : (d.companyName || "")}</span>
+            <span style="font-size:11px; color:var(--text-muted); font-weight:600;">${escHtml(cust ? cust.name : (d.companyName || ""))}</span>
             <span class="badge ${risk.level === "red" ? "b-red" : risk.level === "amber" ? "b-amber" : "b-gray"}">${risk.label}</span>
           </div>
-          <div style="font-weight:700; font-size:13.5px; margin-bottom:6px;">${d.title}</div>
+          <div style="font-weight:700; font-size:13.5px; margin-bottom:6px;">${escHtml(d.title)}</div>
           <div style="display:flex; justify-content:space-between; align-items:center;">
             <span style="font-weight:800; font-size:13px;">${fmtYen(d.amount)}</span>
             <span style="font-weight:700; color:var(--primary); font-size:12px;">確度 ${prob}%</span>
           </div>
           <div style="margin-top:6px;">${renderBantchPills(d)}</div>
-          <div class="k-move-bar">
+          ${canEdit() ? `<div class="k-move-bar">
             <button type="button" class="btn btn-sm k-prev" data-id="${d.id}" ${idx === 0 ? "disabled" : ""}>◀ 前へ</button>
             <button type="button" class="btn btn-sm k-next" data-id="${d.id}" ${idx === stages.length - 1 ? "disabled" : ""}>次へ ▶</button>
-          </div>
+          </div>` : ""}
         </div>`;
       }).join("")}
     </div>`;
@@ -1391,6 +1703,7 @@ function renderKanban() {
   board.querySelectorAll(".k-prev, .k-next").forEach(btn => {
     btn.onclick = async (e) => {
       e.stopPropagation();
+      if (!canEdit()) return;
       const d = deals.find(x => x.id === btn.dataset.id);
       if (!d) return;
       const idx = stages.findIndex(s => s.id === d.stage);
@@ -1404,22 +1717,45 @@ function renderKanban() {
 
 function renderCustomersTable() {
   const tbody = document.getElementById("customerTableBody");
-  if (customers.length === 0) {
-    tbody.innerHTML = `<tr><td colspan="6" style="text-align:center; padding:24px; color:var(--text-muted);">導入企業がまだ登録されていません。「＋ 企業を追加」から登録できます。</td></tr>`;
+  const q = document.getElementById("searchInput").value.trim().toLowerCase();
+  const list = customers.filter(c => {
+    if (!q) return true;
+    const hay = `${c.custNo || ""} ${c.name || ""} ${c.contactPerson || ""} ${c.contactInfo || ""} ${c.proposals || ""} ${c.painPoints || ""}`.toLowerCase();
+    return hay.includes(q);
+  });
+
+  if (list.length === 0) {
+    tbody.innerHTML = `<tr><td colspan="6" style="text-align:center; padding:24px; color:var(--text-muted);">該当する顧客がありません。「＋ 顧客を追加」またはAI議事録起票から登録できます。</td></tr>`;
     return;
   }
-  tbody.innerHTML = customers.map(c => {
-    const w = getCustomerWeights(c);
-    const highKeys = BANTCH_KEYS.filter(b => (w[b.key] || 1) > 1).map(b => `${b.key}:${b.label}`);
-    const cnt = deals.filter(d => d.customerId === c.id).length;
-    const alertLabel = c.alertMode === "off" ? "アラートOFF" : c.alertMode === "custom" ? `個別 (${c.alertDays}日)` : `全体設定 (${settings.alertDays}日)`;
+
+  tbody.innerHTML = list.map(c => {
+    const info = analyzeCustomerApproach(c);
+    const contactBadge = info.lastContact
+      ? `<span class="badge ${info.idleDays >= 14 ? "b-red" : info.idleDays >= 7 ? "b-amber" : "b-green"}">${info.lastContact} (${info.idleDays}日前)</span>`
+      : `<span class="badge b-gray">未接触</span>`;
+
     return `<tr>
-      <td><span class="badge b-blue">ランク ${c.rank || "B"}</span> <span style="font-size:11px; color:var(--text-muted);">${c.custNo || ""}</span></td>
-      <td style="font-weight:700;">${c.name}<div style="font-size:11px; color:var(--text-muted);">${c.industry || ""}</div></td>
-      <td>${highKeys.length ? highKeys.map(k => `<span class="badge b-green">${k}</span>`).join(" ") : `<span style="font-size:12px; color:var(--text-muted);">標準（均等）</span>`}</td>
-      <td><span class="badge b-gray">${alertLabel}</span></td>
-      <td style="font-weight:700;">${cnt}件</td>
-      <td><button class="btn btn-sm btn-edit-cust" data-id="${c.id}">編集・重み設定</button></td>
+      <td>
+        <span class="badge b-blue">ランク ${escHtml(c.rank || "B")}</span>
+        <div style="font-size:11px; color:var(--text-muted); margin-top:2px;">${escHtml(c.custNo || "")} (${info.dealCount}件)</div>
+      </td>
+      <td>
+        <div style="font-weight:700; font-size:13.5px;">${escHtml(c.name)}</div>
+        <div style="font-size:11.5px; color:var(--text);">${escHtml(c.contactPerson || "担当者未登録")}</div>
+        <div style="font-size:11px; color:var(--text-muted);">${escHtml(c.contactInfo || "")}</div>
+      </td>
+      <td>${contactBadge}</td>
+      <td style="max-width:260px;">
+        <div style="font-size:11.5px;"><strong>提案:</strong> ${escHtml(info.mergedProposals || "未記録")}</div>
+        <div style="font-size:11.5px; color:#b91c1c; margin-top:2px;"><strong>課題:</strong> ${escHtml(info.pain || "未記録")}</div>
+      </td>
+      <td style="max-width:280px;">
+        <div style="font-size:12px; background:var(--green-soft); color:#14532d; padding:6px 8px; border-radius:8px; border:1px solid #bbf7d0;">
+          💡 ${escHtml(info.recommendation)}
+        </div>
+      </td>
+      <td><button class="btn btn-sm btn-edit-cust" data-id="${c.id}">${canEdit() ? "カルテ編集" : "詳細確認"}</button></td>
     </tr>`;
   }).join("");
 
@@ -1434,7 +1770,6 @@ function renderAnalytics() {
   const stages = settings.stages || DEFAULT_STAGES;
   let html = "";
 
-  // 1. Funnel
   if (charts.funnel) {
     const maxCnt = Math.max(1, ...stages.map(s => deals.filter(d => d.stage === s.id).length));
     html += `<div class="chart-card">
@@ -1444,14 +1779,13 @@ function renderAnalytics() {
         const sum = list.reduce((a, d) => a + (Number(d.amount) || 0), 0);
         const pct = Math.round((list.length / maxCnt) * 100);
         return `<div class="bar-row">
-          <div class="bar-meta"><span>${s.name} (${list.length}件)</span><span>${fmtYen(sum)}</span></div>
+          <div class="bar-meta"><span>${escHtml(s.name)} (${list.length}件)</span><span>${fmtYen(sum)}</span></div>
           <div class="bar-track"><div class="bar-fill" style="width:${pct}%; background:${s.prob === 100 ? "var(--green)" : s.prob === 0 ? "#94a3b8" : "var(--primary)"}"></div></div>
         </div>`;
       }).join("")}
     </div>`;
   }
 
-  // 2. BANTCH correlation
   if (charts.bantch) {
     const closedDeals = deals.filter(d => {
       const st = stages.find(s => s.id === d.stage);
@@ -1471,7 +1805,6 @@ function renderAnalytics() {
     </div>`;
   }
 
-  // 3. Monthly Forecast
   if (charts.monthly) {
     const buckets = {};
     for (const d of deals) {
@@ -1499,7 +1832,6 @@ function renderAnalytics() {
     </div>`;
   }
 
-  // 4. Owner Pipeline
   if (charts.owner) {
     const owners = {};
     for (const d of deals) {
@@ -1515,7 +1847,7 @@ function renderAnalytics() {
       ${oKeys.length === 0 ? `<div style="color:var(--text-muted); font-size:13px;">進行中案件がありません</div>` : oKeys.map(k => {
         const pct = Math.round((owners[k] / maxO) * 100);
         return `<div class="bar-row">
-          <div class="bar-meta"><span>${k}</span><span>${fmtYen(owners[k])}</span></div>
+          <div class="bar-meta"><span>${escHtml(k)}</span><span>${fmtYen(owners[k])}</span></div>
           <div class="bar-track"><div class="bar-fill" style="width:${pct}%;"></div></div>
         </div>`;
       }).join("")}
@@ -1525,55 +1857,65 @@ function renderAnalytics() {
   container.innerHTML = html || `<div class="chart-card">表示するグラフが設定でOFFになっています。</div>`;
 }
 
-/* ================= 8. Deal Modal & 30s Briefing & Parallel Tasks ================= */
+/* ================= 8. Deal Modal, Unified Actions & Inline Edit ================= */
 function populateCustomerSelect(selectedId = "") {
   const sel = document.getElementById("fCustomer");
-  sel.innerHTML = `<option value="">-- 導入企業を選択 --</option>` +
-    customers.map(c => `<option value="${c.id}">${c.name} (ランク${c.rank || "B"})</option>`).join("");
+  sel.innerHTML = `<option value="">-- 顧客を選択 --</option>` +
+    customers.map(c => `<option value="${c.id}">${escHtml(c.name)} (ランク${c.rank || "B"})</option>`).join("");
   if (selectedId) sel.value = selectedId;
 }
 
 function populateStageSelect(selectedId = "") {
   const sel = document.getElementById("fStage");
   const stages = settings.stages || DEFAULT_STAGES;
-  sel.innerHTML = stages.map(s => `<option value="${s.id}">${s.name} (基礎${s.prob}%)</option>`).join("");
+  sel.innerHTML = stages.map(s => `<option value="${s.id}">${escHtml(s.name)} (基礎${s.prob}%)</option>`).join("");
   sel.value = selectedId || stages[0].id;
 }
 
-function renderTaskLists() {
-  const sec = document.getElementById("parallelTaskSection");
-  sec.style.display = settings.parallelTasks ? "grid" : "none";
+function renderActionList() {
+  const el = document.getElementById("unifiedActionList");
+  if (tempActionTasks.length === 0) {
+    el.innerHTML = `<div style="font-size:12px; color:var(--text-muted); padding:6px;">アクションはまだありません（「＋ 追加」またはメモから反映できます）</div>`;
+    return;
+  }
+  el.innerHTML = tempActionTasks.map((t, i) => `
+    <div class="action-row ${t.done ? "done" : ""}">
+      <input type="checkbox" ${t.done ? "checked" : ""} ${canEdit() ? "" : "disabled"} data-idx="${i}" />
+      <span class="act-label">${escHtml(t.text)}${t.date ? ` <span class="act-date">(${fmtShortDate(t.date)})</span>` : ""}</span>
+      ${canEdit() ? `
+        <button type="button" class="btn btn-xs" data-edit="${i}" title="編集">✎</button>
+        <button type="button" class="btn btn-xs" data-del="${i}" title="削除">×</button>
+      ` : ""}
+    </div>
+  `).join("");
 
-  const renderList = (arr, elId, type) => {
-    const el = document.getElementById(elId);
-    if (arr.length === 0) {
-      el.innerHTML = `<div style="font-size:11.5px; color:var(--text-muted);">タスクなし</div>`;
-      return;
-    }
-    el.innerHTML = arr.map((t, i) => `
-      <div class="task-item ${t.done ? "done" : ""}">
-        <input type="checkbox" ${t.done ? "checked" : ""} data-type="${type}" data-idx="${i}" />
-        <span style="flex:1;">${t.text} ${t.date ? `<small style="color:var(--text-muted);">(${t.date})</small>` : ""}</span>
-        <button type="button" class="btn btn-sm" style="padding:1px 6px;" data-del="${type}" data-idx="${i}">×</button>
-      </div>
-    `).join("");
+  el.querySelectorAll("input[type=checkbox]").forEach(cb => {
+    cb.onchange = () => {
+      tempActionTasks[Number(cb.dataset.idx)].done = cb.checked;
+      renderActionList();
+      updateLiveBriefingAndHints();
+    };
+  });
+  el.querySelectorAll("button[data-edit]").forEach(btn => {
+    btn.onclick = () => openTaskEditModal(Number(btn.dataset.edit));
+  });
+  el.querySelectorAll("button[data-del]").forEach(btn => {
+    btn.onclick = () => {
+      tempActionTasks.splice(Number(btn.dataset.del), 1);
+      renderActionList();
+      updateLiveBriefingAndHints();
+    };
+  });
+}
 
-    el.querySelectorAll("input[type=checkbox]").forEach(cb => {
-      cb.onchange = () => {
-        arr[cb.dataset.idx].done = cb.checked;
-        renderTaskLists();
-      };
-    });
-    el.querySelectorAll("button[data-del]").forEach(btn => {
-      btn.onclick = () => {
-        arr.splice(Number(btn.dataset.idx), 1);
-        renderTaskLists();
-      };
-    });
-  };
-
-  renderList(tempCustTasks, "custTaskList", "customer");
-  renderList(tempIntTasks, "intTaskList", "internal");
+function openTaskEditModal(idx = null) {
+  if (!canEdit()) return;
+  editingTaskIdx = idx;
+  const item = idx !== null ? tempActionTasks[idx] : null;
+  document.getElementById("taskEditTitle").textContent = item ? "アクションの編集" : "アクションの追加";
+  document.getElementById("teText").value = item ? item.text : "";
+  document.getElementById("teDate").value = item ? (item.date || "") : (document.getElementById("fNextDate").value || jstTodayStr(3));
+  document.getElementById("taskEditModal").classList.add("open");
 }
 
 function updateLiveBriefingAndHints() {
@@ -1590,7 +1932,7 @@ function updateLiveBriefingAndHints() {
   };
 
   const effProb = calcEffectiveProb(draft);
-  document.getElementById("fAutoProbHint").textContent = `自動計算: ${effProb}%`;
+  document.getElementById("fAutoProbHint").textContent = `自動: ${effProb}%`;
 
   const box = document.getElementById("briefingCard");
   if (!settings.briefingEnabled) {
@@ -1601,38 +1943,33 @@ function updateLiveBriefingAndHints() {
   document.getElementById("briefingProbBadge").textContent = `実質確度 ${effProb}%`;
 
   const status = detectBantchStatus(draft);
-  const okLabels = BANTCH_KEYS.filter(b => status[b.key]).map(b => `${b.key}:${b.label}`);
-  const ngLabels = BANTCH_KEYS.filter(b => !status[b.key]).map(b => `${b.key}:${b.label}`);
+  const okLabels = BANTCH_KEYS.filter(b => status[b.key]).map(b => b.key).join("");
   const nextAsk = getNextBestActionSuggestion(draft);
-  const openCust = tempCustTasks.filter(t => !t.done).length;
-  const openInt = tempIntTasks.filter(t => !t.done).length;
+  const openCnt = tempActionTasks.filter(t => !t.done).length;
+  document.getElementById("briefingSummaryText").textContent =
+    `充足[${okLabels || "なし"}] ｜ 次回確認: ${nextAsk} ｜ 残アクション: ${openCnt}件`;
 
-  document.getElementById("briefingList").innerHTML = `
-    <li><strong>BANTCH充足状況:</strong> 確認済 [${okLabels.join(" / ") || "なし"}] ｜ 未確認 [${ngLabels.join(" / ") || "すべて確認済"}]</li>
-    <li><strong>💡 今日聞くべき最優先の1問:</strong> ${nextAsk}</li>
-    <li><strong>⏳ 未完了タスク:</strong> 顧客向け ${openCust}件 ／ 社内手続き ${openInt}件</li>
-  `;
+  if (!canEdit()) {
+    document.getElementById("memoSuggestBar").innerHTML = "";
+    return;
+  }
 
-  // Suggest chips from memo text
-  const suggestions = extractActionsFromText(draft.notes);
+  const suggestions = extractFutureActionsFromText(draft.notes);
   const bar = document.getElementById("memoSuggestBar");
   bar.innerHTML = suggestions.map((s, idx) => `
-    <button type="button" class="chip-btn ${s.type === "internal" ? "internal" : ""}" data-sidx="${idx}">
-      ＋ ${s.type === "internal" ? "社内手続き" : "顧客タスク"}に追加: ${s.text} (${s.date.slice(5)})
+    <button type="button" class="chip-btn" data-sidx="${idx}">
+      ＋ アクション追加: ${escHtml(s.text)} (${fmtShortDate(s.date)})
     </button>
   `).join("");
   bar.querySelectorAll("button").forEach(btn => {
     btn.onclick = () => {
       const item = suggestions[Number(btn.dataset.sidx)];
-      if (item.type === "internal") tempIntTasks.push({ text: item.text, date: item.date, done: false });
-      else {
-        tempCustTasks.push({ text: item.text, date: item.date, done: false });
-        if (!document.getElementById("fNextDate").value) document.getElementById("fNextDate").value = item.date;
-        if (!document.getElementById("fNextAction").value) document.getElementById("fNextAction").value = item.text;
-      }
-      renderTaskLists();
+      tempActionTasks.push({ text: item.text, date: item.date, done: false });
+      if (!document.getElementById("fNextDate").value) document.getElementById("fNextDate").value = item.date;
+      if (!document.getElementById("fNextAction").value) document.getElementById("fNextAction").value = item.text;
+      renderActionList();
       updateLiveBriefingAndHints();
-      showToast("タスクへワンタップ反映しました");
+      showToast("アクション一覧に追加しました");
     };
   });
 }
@@ -1642,19 +1979,17 @@ function openDealModal(dealId = null, prefill = null) {
   const existing = dealId ? deals.find(d => d.id === dealId) : null;
   document.getElementById("dealModalTitle").textContent = existing ? `案件詳細 (${existing.dealNo || ""})` : "新規案件の登録";
 
-  // Hide chat panel when creating new deal to keep mobile screen clean
   const chatPanel = document.getElementById("dealChatPanel");
   const grid = document.getElementById("dealDetailGrid");
   if (existing) {
     chatPanel.style.display = "flex";
-    grid.classList.remove("single-col");
+    grid.classList.remove("no-chat");
   } else {
     chatPanel.style.display = "none";
-    grid.classList.add("single-col");
+    grid.classList.add("no-chat");
   }
 
-  // Delete button visible ONLY to Admin on existing deals
-  document.getElementById("btnDeleteDeal").style.display = (existing && isAdmin) ? "inline-flex" : "none";
+  document.getElementById("btnDeleteDeal").style.display = (existing && isAdmin()) ? "inline-flex" : "none";
 
   populateCustomerSelect(existing?.customerId || prefill?.customerId || "");
   populateStageSelect(existing?.stage || "");
@@ -1668,10 +2003,18 @@ function openDealModal(dealId = null, prefill = null) {
   document.getElementById("fNotes").value = existing?.notes || prefill?.notes || "";
   document.getElementById("fUrl").value = existing?.url || "";
 
-  tempCustTasks = structuredClone(existing?.custTasks || (prefill?.tasks || []).filter(t => t.type !== "internal").map(t => ({ text: t.text, date: t.date, done: false })));
-  tempIntTasks = structuredClone(existing?.intTasks || (prefill?.tasks || []).filter(t => t.type === "internal").map(t => ({ text: t.text, date: t.date, done: false })));
+  // Lock inputs for read-only viewers
+  ["fCustomer", "fStage", "fTitle", "fAmount", "fOwner", "fNextDate", "fManualProb", "fNextAction", "fNotes", "fUrl"].forEach(id => {
+    document.getElementById(id).disabled = !canEdit();
+  });
 
-  renderTaskLists();
+  if (existing) {
+    tempActionTasks = structuredClone(getAllDealActions(existing));
+  } else {
+    tempActionTasks = structuredClone((prefill?.tasks || []).map(t => ({ text: t.text, date: t.date, done: false })));
+  }
+
+  renderActionList();
   renderChatMessages(existing?.chats || []);
   updateLiveBriefingAndHints();
   document.getElementById("dealModal").classList.add("open");
@@ -1680,13 +2023,13 @@ function openDealModal(dealId = null, prefill = null) {
 function renderChatMessages(chats) {
   const box = document.getElementById("chatMessages");
   if (!chats || chats.length === 0) {
-    box.innerHTML = `<div style="color:var(--text-muted); font-size:12px; text-align:center; margin-top:20px;">商談後のメモや社内連絡を投稿すると、タスクや日付を自動検出します。</div>`;
+    box.innerHTML = `<div style="color:var(--text-muted); font-size:11.5px; text-align:center; margin-top:20px;">商談後の報告や @担当者 への相談を投稿できます。</div>`;
     return;
   }
   box.innerHTML = chats.map(c => `
     <div class="msg">
-      <div class="msg-meta"><strong>${c.author || "メンバー"}</strong><span>${c.at || ""}</span></div>
-      <div>${c.text}</div>
+      <div class="msg-meta"><strong>${escHtml(c.author || "メンバー")}</strong><span>${escHtml(c.at || "")}</span></div>
+      <div>${escHtml(c.text)}</div>
     </div>
   `).join("");
   box.scrollTop = box.scrollHeight;
@@ -1702,11 +2045,10 @@ function nextDealNumber() {
 }
 
 async function saveDeal() {
+  if (!canEdit()) { showToast("閲覧のみ権限のため保存できません"); return; }
   const title = document.getElementById("fTitle").value.trim();
-  if (!title) {
-    alert("案件・商談名を入力してください。");
-    return;
-  }
+  if (!title) { alert("案件・商談名を入力してください。"); return; }
+
   const existing = editingDealId ? deals.find(d => d.id === editingDealId) : null;
   const id = existing ? existing.id : "deal_" + Date.now();
   const custId = document.getElementById("fCustomer").value;
@@ -1725,14 +2067,27 @@ async function saveDeal() {
     nextAction: document.getElementById("fNextAction").value.trim(),
     notes: document.getElementById("fNotes").value.trim(),
     url: document.getElementById("fUrl").value.trim(),
-    custTasks: tempCustTasks,
-    intTasks: tempIntTasks,
+    actionTasks: tempActionTasks,
     chats: existing?.chats || [],
     createdAt: existing?.createdAt || jstTodayStr(),
     updatedAt: jstTodayStr()
   };
 
   await setDoc(doc(db, "crm_deals", id), payload);
+
+  // Sync customer's lastContact & proposed items automatically
+  if (cust) {
+    const updatedProposals = Array.from(new Set([
+      ...(cust.proposals ? cust.proposals.split(/[、,\/]/).map(s => s.trim()).filter(Boolean) : []),
+      title
+    ])).join(" / ");
+    await setDoc(doc(db, "crm_customers", cust.id), {
+      ...cust,
+      lastContact: jstTodayStr(),
+      proposals: updatedProposals
+    });
+  }
+
   document.getElementById("dealModal").classList.remove("open");
   showToast(`「${title}」を保存しました`);
 
@@ -1746,20 +2101,21 @@ async function saveDeal() {
   }
 }
 
-/* ================= 9. Customer Modal ================= */
+/* ================= 9. Customer DB Modal ================= */
 function renderCustWeightChips() {
   const wrap = document.getElementById("custWeightChips");
   wrap.innerHTML = BANTCH_KEYS.map(b => {
     const val = tempCustWeights[b.key] || 1;
     const label = val > 1 ? "重要(2.0x)" : val < 1 ? "低(0.5x)" : "標準(1.0x)";
     const cls = val > 1 ? "b-green" : val < 1 ? "b-gray" : "b-blue";
-    return `<button type="button" class="badge ${cls}" style="cursor:pointer; padding:6px 10px; font-size:12px;" data-bkey="${b.key}">
+    return `<button type="button" class="badge ${cls}" style="cursor:pointer; padding:5px 9px; font-size:11.5px;" data-bkey="${b.key}" ${canEdit() ? "" : "disabled"}>
       ${b.key}:${b.label} [${label}]
     </button>`;
   }).join("");
 
   wrap.querySelectorAll("button").forEach(btn => {
     btn.onclick = () => {
+      if (!canEdit()) return;
       const k = btn.dataset.bkey;
       const cur = tempCustWeights[k] || 1;
       tempCustWeights[k] = cur === 1 ? 2 : cur === 2 ? 0.5 : 1;
@@ -1773,40 +2129,65 @@ function openCustModal(custId = null) {
   const existing = custId ? customers.find(c => c.id === custId) : null;
   document.getElementById("cName").value = existing?.name || "";
   document.getElementById("cRank").value = existing?.rank || "B";
+  document.getElementById("cContactPerson").value = existing?.contactPerson || "";
+  document.getElementById("cContactInfo").value = existing?.contactInfo || "";
   document.getElementById("cIndustry").value = existing?.industry || "";
+  document.getElementById("cLastContact").value = existing?.lastContact || "";
+  document.getElementById("cProposals").value = existing?.proposals || "";
+  document.getElementById("cPainPoints").value = existing?.painPoints || "";
   document.getElementById("cAlertMode").value = existing?.alertMode || "default";
   document.getElementById("cAlertDays").value = existing?.alertDays || 5;
+
+  ["cName", "cRank", "cContactPerson", "cContactInfo", "cIndustry", "cLastContact", "cProposals", "cPainPoints", "cAlertMode", "cAlertDays"].forEach(id => {
+    document.getElementById(id).disabled = !canEdit();
+  });
+
+  const preview = document.getElementById("custApproachPreview");
+  if (existing) {
+    const info = analyzeCustomerApproach(existing);
+    preview.style.display = "block";
+    preview.innerHTML = `<strong>🎯 顧客アプローチ分析:</strong> ${escHtml(info.recommendation)}`;
+  } else {
+    preview.style.display = "none";
+  }
+
   tempCustWeights = structuredClone(getCustomerWeights(existing));
   renderCustWeightChips();
   document.getElementById("custModal").classList.add("open");
 }
 
 async function saveCustomer() {
+  if (!canEdit()) { showToast("閲覧のみ権限のため保存できません"); return; }
   const name = document.getElementById("cName").value.trim();
-  if (!name) { alert("企業名を入力してください。"); return; }
+  if (!name) { alert("顧客名を入力してください。"); return; }
   const existing = editingCustId ? customers.find(c => c.id === editingCustId) : null;
   const id = existing ? existing.id : "cust_" + Date.now();
   const payload = {
     custNo: existing?.custNo || "C-" + String(customers.length + 1).padStart(3, "0"),
     name,
     rank: document.getElementById("cRank").value,
+    contactPerson: document.getElementById("cContactPerson").value.trim(),
+    contactInfo: document.getElementById("cContactInfo").value.trim(),
     industry: document.getElementById("cIndustry").value.trim(),
+    lastContact: document.getElementById("cLastContact").value,
+    proposals: document.getElementById("cProposals").value.trim(),
+    painPoints: document.getElementById("cPainPoints").value.trim(),
     weights: tempCustWeights,
     alertMode: document.getElementById("cAlertMode").value,
     alertDays: Number(document.getElementById("cAlertDays").value) || 5
   };
   await setDoc(doc(db, "crm_customers", id), payload);
   document.getElementById("custModal").classList.remove("open");
-  showToast(`企業「${name}」を保存しました`);
-  return id;
+  showToast(`顧客「${name}」を保存しました`);
 }
 
 /* ================= 10. Admin Settings Modal ================= */
 function openSettingsModal() {
-  if (!isAdmin) { showToast("管理者権限が必要です"); return; }
+  if (!isAdmin()) { showToast("管理者権限が必要です"); return; }
+  document.getElementById("sAdminEmails").value = (settings.adminEmails || []).join(", ");
   document.getElementById("sAllowedDomains").value = (settings.allowedDomains || []).join(", ");
   document.getElementById("sAllowedEmails").value = (settings.allowedEmails || []).join(", ");
-  document.getElementById("sAdminEmails").value = (settings.adminEmails || []).join(", ");
+  document.getElementById("sViewerEmails").value = (settings.viewerEmails || []).join(", ");
   document.getElementById("sGeminiKey").value = settings.geminiApiKey || "";
   document.getElementById("sProbMode").value = settings.probMode || "bantch";
   document.getElementById("sBaseRatio").value = settings.baseRatio || 50;
@@ -1815,7 +2196,6 @@ function openSettingsModal() {
   document.getElementById("sAlertDays").value = settings.alertDays || 7;
   document.getElementById("sAlertBanner").value = String(settings.alertBanner !== false);
   document.getElementById("sBriefingEnabled").value = String(settings.briefingEnabled !== false);
-  document.getElementById("sParallelTasks").value = String(settings.parallelTasks !== false);
   document.getElementById("sWebhookUrl").value = settings.webhookUrl || "";
 
   const ch = settings.charts || DEFAULT_SETTINGS.charts;
@@ -1833,7 +2213,7 @@ function renderStagesEditor() {
   const list = settings.stages || DEFAULT_STAGES;
   ed.innerHTML = list.map((s, idx) => `
     <div style="display:flex; gap:6px; align-items:center; margin-bottom:6px;">
-      <input type="text" class="input st-name" data-idx="${idx}" value="${s.name}" style="flex:1;" />
+      <input type="text" class="input st-name" data-idx="${idx}" value="${escHtml(s.name)}" style="flex:1;" />
       <input type="number" class="input st-prob" data-idx="${idx}" value="${s.prob}" min="0" max="100" style="width:75px;" />%
       <label style="font-size:12px;"><input type="checkbox" class="st-done" data-idx="${idx}" ${s.done ? "checked" : ""} /> 完了</label>
     </div>
@@ -1841,7 +2221,7 @@ function renderStagesEditor() {
 }
 
 async function saveAdminSettings() {
-  if (!isAdmin) { showToast("管理者権限がないため保存できません"); return; }
+  if (!isAdmin()) { showToast("管理者権限がないため保存できません"); return; }
   const splitCsv = (v) => v.split(",").map(s => s.trim()).filter(Boolean);
 
   const stageRows = document.querySelectorAll("#stagesEditor > div");
@@ -1856,9 +2236,10 @@ async function saveAdminSettings() {
   });
 
   const nextSettings = {
+    adminEmails: splitCsv(document.getElementById("sAdminEmails").value),
     allowedDomains: splitCsv(document.getElementById("sAllowedDomains").value),
     allowedEmails: splitCsv(document.getElementById("sAllowedEmails").value),
-    adminEmails: splitCsv(document.getElementById("sAdminEmails").value),
+    viewerEmails: splitCsv(document.getElementById("sViewerEmails").value),
     geminiApiKey: document.getElementById("sGeminiKey").value.trim(),
     probMode: document.getElementById("sProbMode").value,
     baseRatio: Number(document.getElementById("sBaseRatio").value) || 50,
@@ -1866,7 +2247,6 @@ async function saveAdminSettings() {
     alertDays: Number(document.getElementById("sAlertDays").value) || 7,
     alertBanner: document.getElementById("sAlertBanner").value === "true",
     briefingEnabled: document.getElementById("sBriefingEnabled").value === "true",
-    parallelTasks: document.getElementById("sParallelTasks").value === "true",
     webhookUrl: document.getElementById("sWebhookUrl").value.trim(),
     charts: {
       funnel: document.getElementById("chkChartFunnel").checked,
@@ -1906,6 +2286,21 @@ document.querySelectorAll(".tab[data-stab]").forEach(tab => {
   };
 });
 
+// Notification Bell
+document.getElementById("btnNotifBell").onclick = (e) => {
+  e.stopPropagation();
+  document.getElementById("notifPopover").classList.toggle("open");
+};
+document.getElementById("btnMarkAllRead").onclick = () => {
+  localStorage.setItem("sales_crm_notif_read", String(Date.now()));
+  renderNotifications();
+};
+document.addEventListener("click", (e) => {
+  if (!e.target.closest(".notif-wrap")) {
+    document.getElementById("notifPopover").classList.remove("open");
+  }
+});
+
 document.getElementById("searchInput").oninput = renderAll;
 document.getElementById("stageFilter").onchange = renderAll;
 document.getElementById("riskFilter").onchange = renderAll;
@@ -1923,7 +2318,7 @@ document.querySelector('.kpi-card[data-kpi="risk"]').onclick = () => {
   renderAll();
 };
 
-// Open Deal / AI Modals
+// Deal & Task Modals
 document.getElementById("btnNewDeal").onclick = () => openDealModal(null);
 document.getElementById("btnMobileNew").onclick = () => openDealModal(null);
 document.getElementById("btnCloseDealModal").onclick = () => document.getElementById("dealModal").classList.remove("open");
@@ -1931,37 +2326,38 @@ document.getElementById("btnCancelDeal").onclick = () => document.getElementById
 document.getElementById("btnSaveDeal").onclick = saveDeal;
 
 document.getElementById("btnDeleteDeal").onclick = async () => {
-  if (!isAdmin || !editingDealId) return;
+  if (!isAdmin() || !editingDealId) return;
   if (!confirm("この案件を完全に削除しますか？")) return;
   await deleteDoc(doc(db, "crm_deals", editingDealId));
   document.getElementById("dealModal").classList.remove("open");
   showToast("案件を削除しました");
 };
 
-// Live briefing update on input
 ["fCustomer", "fStage", "fTitle", "fAmount", "fNextDate", "fNextAction", "fNotes", "fManualProb"].forEach(id => {
   document.getElementById(id).addEventListener("input", updateLiveBriefingAndHints);
   document.getElementById(id).addEventListener("change", updateLiveBriefingAndHints);
 });
 
-// Add Parallel Tasks manually
-document.getElementById("btnAddCustTask").onclick = () => {
-  const t = prompt("顧客向けタスク内容（例：見積書の送付）");
-  if (!t) return;
-  tempCustTasks.push({ text: t.trim(), date: document.getElementById("fNextDate").value || jstTodayStr(3), done: false });
-  renderTaskLists();
-  updateLiveBriefingAndHints();
-};
-document.getElementById("btnAddIntTask").onclick = () => {
-  const t = prompt("社内手続きタスク内容（例：見積稟議の申請・法務NDA確認）");
-  if (!t) return;
-  tempIntTasks.push({ text: t.trim(), date: jstTodayStr(2), done: false });
-  renderTaskLists();
+document.getElementById("btnAddActionTask").onclick = () => openTaskEditModal(null);
+document.getElementById("btnCloseTaskEdit").onclick = () => document.getElementById("taskEditModal").classList.remove("open");
+document.getElementById("btnCancelTaskEdit").onclick = () => document.getElementById("taskEditModal").classList.remove("open");
+document.getElementById("btnSaveTaskEdit").onclick = () => {
+  const txt = document.getElementById("teText").value.trim();
+  if (!txt) { alert("タスク内容を入力してください。"); return; }
+  const dt = document.getElementById("teDate").value;
+  if (editingTaskIdx !== null) {
+    tempActionTasks[editingTaskIdx] = { ...tempActionTasks[editingTaskIdx], text: txt, date: dt };
+  } else {
+    tempActionTasks.push({ text: txt, date: dt, done: false });
+  }
+  document.getElementById("taskEditModal").classList.remove("open");
+  renderActionList();
   updateLiveBriefingAndHints();
 };
 
-// Chat send & one-tap action detect
+// Chat send & one-tap future action detect
 document.getElementById("btnSendChat").onclick = async () => {
+  if (!canEdit()) return;
   const inp = document.getElementById("chatInput");
   const txt = inp.value.trim();
   if (!txt || !editingDealId) return;
@@ -1970,36 +2366,35 @@ document.getElementById("btnSendChat").onclick = async () => {
   const nextChats = [...(d.chats || []), {
     author: currentUser?.displayName || currentUser?.email?.split("@")[0] || "メンバー",
     at: jstTodayStr(),
+    ts: Date.now(),
     text: txt
   }];
   await setDoc(doc(db, "crm_deals", d.id), { ...d, chats: nextChats, updatedAt: jstTodayStr() });
   inp.value = "";
   renderChatMessages(nextChats);
 
-  const detected = extractActionsFromText(txt);
+  const detected = extractFutureActionsFromText(txt);
   const bar = document.getElementById("chatSuggestBar");
   bar.innerHTML = detected.map((s, idx) => `
-    <button type="button" class="chip-btn ${s.type === "internal" ? "internal" : ""}" data-cidx="${idx}">
-      ＋ ${s.type === "internal" ? "社内手続き" : "顧客タスク"}へ反映: ${s.text}
+    <button type="button" class="chip-btn" data-cidx="${idx}">
+      ＋ アクションへ追加: ${escHtml(s.text)} (${fmtShortDate(s.date)})
     </button>
   `).join("");
   bar.querySelectorAll("button").forEach(b => {
     b.onclick = () => {
       const it = detected[Number(b.dataset.cidx)];
-      if (it.type === "internal") tempIntTasks.push({ text: it.text, date: it.date, done: false });
-      else {
-        tempCustTasks.push({ text: it.text, date: it.date, done: false });
-        if (!document.getElementById("fNextDate").value) document.getElementById("fNextDate").value = it.date;
-      }
-      renderTaskLists();
+      tempActionTasks.push({ text: it.text, date: it.date, done: false });
+      if (!document.getElementById("fNextDate").value) document.getElementById("fNextDate").value = it.date;
+      renderActionList();
       updateLiveBriefingAndHints();
-      showToast("チャット内容からタスクを追加しました");
+      showToast("チャット内容からアクションを追加しました");
     };
   });
 };
 
 // AI Modal
 const openAi = () => {
+  if (!canEdit()) return;
   document.getElementById("aiMinutesInput").value = "";
   document.getElementById("aiModal").classList.add("open");
 };
@@ -2022,16 +2417,34 @@ document.getElementById("btnRunAiExtract").onclick = async () => {
         custNo: "C-" + String(customers.length + 1).padStart(3, "0"),
         name: res.companyName,
         rank: "B",
+        contactPerson: res.contactPerson || "",
+        contactInfo: "",
         industry: "",
+        lastContact: jstTodayStr(),
+        proposals: res.proposedItem || "",
+        painPoints: res.painPoints || "",
         weights: { B: 1, A: 1, N: 1, T: 1, C: 1, H: 1 },
         alertMode: "default",
         alertDays: 5
       });
       matchedCust = { id: newCid };
+    } else if (matchedCust) {
+      // Auto-enrich existing customer's contact person, proposals, pain points & lastContact
+      const updatedProposals = Array.from(new Set([
+        ...(matchedCust.proposals ? matchedCust.proposals.split(/[、,\/]/).map(s => s.trim()).filter(Boolean) : []),
+        ...(res.proposedItem ? [res.proposedItem] : [])
+      ])).join(" / ");
+      await setDoc(doc(db, "crm_customers", matchedCust.id), {
+        ...matchedCust,
+        contactPerson: matchedCust.contactPerson || res.contactPerson || "",
+        lastContact: jstTodayStr(),
+        proposals: updatedProposals,
+        painPoints: matchedCust.painPoints || res.painPoints || ""
+      });
     }
     document.getElementById("aiModal").classList.remove("open");
     openDealModal(null, { ...res, customerId: matchedCust?.id || "" });
-    showToast("議事録を解析し、起票フォームへ反映しました");
+    showToast("議事録を解析し、起票フォームと顧客DBへ反映しました");
   } finally {
     btn.disabled = false;
     btn.textContent = "✨ 解析して起票フォームへ反映";
